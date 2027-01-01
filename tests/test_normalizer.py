@@ -260,6 +260,43 @@ def test_zwnj_keep_precedes_space_normal():
 
 
 @pytest.mark.parametrize(
+    ("builder", "text", "expected", "positions"),
+    [
+        (
+            NormalizerBuilder().zwnj_keep().remove_extra_spaces(),
+            "می\u200c شود",
+            "می\u200c شود",
+            [0, 1, 2, 3, 4, 5, 6, 7],
+        ),
+        (
+            NormalizerBuilder().zwnj_keep().space_normal().remove_extra_spaces(),
+            "می\u200c  شود",
+            "می\u200c شود",
+            [0, 1, 2, 3, 5, 6, 7, 8],
+        ),
+        (
+            NormalizerBuilder().zwnj_keep().remove_extra_spaces(),
+            "می\u200c\u200cشود",
+            "می\u200c\u200cشود",
+            [0, 1, 2, 3, 4, 5, 6, 7],
+        ),
+        (
+            NormalizerBuilder().zwnj_delete().space_normal().remove_extra_spaces(),
+            "می \u200c شود",
+            "می شود",
+            [0, 1, 2, 5, 6, 7, 8],
+        ),
+    ],
+    ids=["keep-adjacent-space", "keep-with-space-normal", "keep-duplicate-zwnj", "delete-between-spaces"],
+)
+def test_zwnj_policies_with_space_collapsing(builder, text, expected, positions):
+    normalized, result = builder.build().normalize(text)
+
+    assert normalized == result.text == expected
+    assert result.calc_original_positions(list(range(len(normalized) + 1))) == positions
+
+
+@pytest.mark.parametrize(
     ("builder", "text", "expected"),
     [
         (NormalizerBuilder().alphabet_fa().diacritic_delete().space_normal().remove_extra_spaces(), "", []),

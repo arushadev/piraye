@@ -187,4 +187,5 @@ class MultiLingualNormalizer(Normalizer):
             List of tuples containing (original_start, original_end, normalized_token)
         """
         normalized, result = self.normalize(text)
-        return span_normalize_text(normalized, result, NltkWordTokenizer(source_preserving=True))
+        tokenizer = self._tokenizer if self._tokenizer is not None else NltkWordTokenizer(source_preserving=True)
+        return span_normalize_text(normalized, result, tokenizer)

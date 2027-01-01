@@ -243,6 +243,21 @@
         "char": " ",
         "name": "SPACE"
       },
+      "zwnj_to_space": {
+        "char": " ",
+        "name": "SPACE"
+      }
+    },
+    "others": [
+      {
+        "char": "\u200C",
+        "name": "ZERO WIDTH NON-JOINER"
+      }
+    ]
+  },
+  {
+    "name": "ZERO WIDTH NON-JOINER POLICY",
+    "map": {
       "zwnj_keep": {
         "char": "\u200C",
         "name": "ZERO WIDTH NON-JOINER"
@@ -250,10 +265,6 @@
       "zwnj_delete": {
         "char": "",
         "name": "EMPTY CHARACTER"
-      },
-      "zwnj_to_space": {
-        "char": " ",
-        "name": "SPACE"
       }
     },
     "others": [

@@ -376,7 +376,9 @@ assert [(token.content, token.position) for token in tokens] == [
 By default (`keep_separators=True`, `keep_empty=True`), newline delimiters belong
 to the following paragraph and whitespace-only or all-newline inputs emit a token.
 Pass `keep_separators=False` to strip delimiters, and `keep_empty=False` to drop
-empty or whitespace-only paragraphs.
+whitespace-only, trailing-newline, and all-newline paragraphs. Zero-length
+segments between adjacent newlines are never emitted when delimiters are stripped
+because token spans are always nonempty (`start < end`).
 
 > 📖 For more examples and usage patterns, see [Tokenizing Examples](tokenizing_examples.md).
 

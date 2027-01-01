@@ -15,7 +15,11 @@ class ParagraphTokenizer(Tokenizer):
 
     Args:
         keep_separators: Whether to retain newline delimiters in emitted tokens.
-        keep_empty: Whether to emit empty or whitespace-only paragraphs.
+        keep_empty: With `keep_separators=True`, retain trailing-newline,
+            all-newline, and whitespace-only spans. With `keep_separators=False`,
+            retain nonempty whitespace-only lines; zero-length segments between
+            adjacent newlines are never emitted because token spans satisfy
+            `start < end`.
     """
 
     def __init__(self, *, keep_separators: bool = True, keep_empty: bool = True) -> None:

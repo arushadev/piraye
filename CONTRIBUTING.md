@@ -44,7 +44,7 @@ migration guidance. Include a `BREAKING CHANGE:` footer when using `!`.
 ```text
 feat(normalizer)!: change normalization return type
 
-BREAKING CHANGE: normalize() returns a NormalizationResult.
+BREAKING CHANGE: normalize() returns a NormalizedText.
 Use result.text to access the normalized text.
 ```
 

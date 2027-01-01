@@ -461,14 +461,51 @@ def test_deleted_punctuation_has_no_output_position(segmented_normalizer, monkey
         assert [result.calc_original_position(index) for index in range(4)] == [0, 2, 3, 4]
 
 
-def test_multilingual_span_normalize_uses_original_coordinates(segmented_normalizer):
+@pytest.mark.parametrize("mode", ["word_level", "sentence_level", "lingua_mode"])
+def test_multilingual_span_normalize_uses_original_coordinates(mode, install_detector):
     text = "سَلَام  ,World!\u064e"
-    normalizer = segmented_normalizer(text, [(0, 6, Language.PERSIAN), (8, 15, Language.ENGLISH)])
+    install_detector(
+        tokens=[
+            ("سَلَام", Language.PERSIAN),
+            (",", Language.ENGLISH),
+            ("World", Language.ENGLISH),
+            ("!", Language.ENGLISH),
+            ("!\u064e", Language.ENGLISH),
+            ("\u064e", Language.PERSIAN),
+            (text, Language.PERSIAN),
+        ],
+        segments=[(0, 6, Language.PERSIAN), (8, 15, Language.ENGLISH)],
+    )
+    builder = getattr(MultiLingualNormalizerBuilder(), mode)()
+    normalizer = builder.build()
 
     assert normalizer.span_normalize("") == []
+    if mode == "sentence_level":
+        assert normalizer.span_normalize(text) == [(0, 16, "سلام، World!")]
+    elif mode == "word_level":
+        assert normalizer.span_normalize(text) == [
+            (0, 8, "سلام"),
+            (8, 9, ","),
+            (9, 14, "World"),
+            (14, 16, "!"),
+        ]
+    else:
+        assert normalizer.span_normalize(text) == [
+            (0, 8, "سلام"),
+            (8, 9, ","),
+            (9, 14, "World"),
+            (14, 16, "!"),
+        ]
+
+
+def test_multilingual_span_normalize_uses_custom_tokenizer(install_detector):
+    from piraye.tasks.tokenizer.impl.regex_tokenizer import RegexTokenizer
+
+    text = "سَلَام  ,World!\u064e"
+    install_detector(tokens=[("سَلَام", Language.PERSIAN), (",World!\u064e", Language.ENGLISH)])
+    normalizer = MultiLingualNormalizerBuilder().word_level().set_tokenizer(RegexTokenizer(r"\S+")).build()
+
     assert normalizer.span_normalize(text) == [
-        (0, 8, "سلام"),
-        (8, 9, ","),
-        (9, 14, "World"),
-        (14, 16, "!"),
+        (0, 9, "سلام,"),
+        (9, 16, "World!"),
     ]
