@@ -88,12 +88,12 @@ if result.shifts:
     print(f"\nPosition 5 in normalized text was at position {original_pos} in original")
 ```
 
-## Multi-Language Normalization
+## Mixed-Script Character Normalization
 
 ```python
 from piraye import NormalizerBuilder
 
-# Normalize mixed language text
+# Normalize mixed language text with a single character normalizer
 text = "این یک test است! Hello, سلام"
 normalizer = NormalizerBuilder().alphabet_fa().alphabet_en().punctuation_en().punctuation_fa().remove_extra_spaces().build()
 
@@ -101,6 +101,24 @@ normalized_text, result = normalizer.normalize(text)
 print(f"Original: '{text}'")
 print(f"Normalized: '{normalized_text}'")
 print(f"Punctuation at: {result.punc_positions}")
+```
+
+## Multilingual Normalization (Automatic Language Detection)
+
+Requires `pip install 'piraye[full]'`. Missing language defaults are filled in
+automatically for Persian (`fa`), Arabic (`ar`), and English (`en`).
+
+<!-- requires-full -->
+```python
+from piraye import NormalizerBuilder
+from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import (
+    MultiLingualNormalizerBuilder,
+)
+
+custom_fa = NormalizerBuilder().alphabet_fa().diacritic_delete().space_normal().remove_extra_spaces().build()
+normalizer = MultiLingualNormalizerBuilder().word_level().main_normalizer_lang("fa").set_normalizer("fa", custom_fa).build()
+normalized_text, result = normalizer.normalize("سَلَام Hello مَرْحَبًا")
+assert normalized_text == result.text == "سلام Hello مرحبا"
 ```
 
 ## Custom Configuration
@@ -153,6 +171,10 @@ word = "می\u200cشود"
 assert NormalizerBuilder().zwnj_keep().build().normalize(word)[0] == "می\u200cشود"
 assert NormalizerBuilder().zwnj_delete().build().normalize(word)[0] == "میشود"
 assert NormalizerBuilder().zwnj_to_space().build().normalize(word)[0] == "می شود"
+
+# Preserve ZWNJ alongside space_normal() and remove_extra_spaces()
+normalizer = NormalizerBuilder().zwnj_keep().space_normal().remove_extra_spaces().build()
+assert normalizer.normalize("می\u200c  شود")[0] == "می\u200c شود"
 ```
 
 ## Span Normalization

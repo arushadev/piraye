@@ -20,6 +20,7 @@ production-ready for modern NLP pipelines.
 - [Key Features](#-key-features)
 - [Installation](#-installation)
 - [Quick Start: Text Normalization](#-quick-start-text-normalization)
+- [Normalizer Output](#-normalizer-output)
 - [Position Mapping](#-position-mapping-after-normalization)
 - [Configuration Options](#-configurations)
 - [Tokenization Framework](#-tokenization-framework)
@@ -58,7 +59,7 @@ pip install piraye
 ### Full Installation (with spaCy and multilingual language detection)
 
 ```bash
-pip install piraye[full]
+pip install 'piraye[full]'
 ```
 
 **Requirements**: Python 3.11+
@@ -265,11 +266,15 @@ Piraye provides various configurations for text normalization:
 
 Because the first configured rule wins per source character, place `zwnj_keep()`
 or `zwnj_delete()` **before** `space_normal()` when combining them.
+`zwnj_keep()` preserves ZWNJ characters even when `remove_extra_spaces()` is
+enabled (including adjacent spaces and duplicate ZWNJs).
 
 Other attributes:
 
 * `remove_extra_spaces`: Collapses multiple consecutive spaces into a single space.
-* `tokenization`: Converts punctuation characters into separate tokens.
+* `tokenizing`: Uses a tokenizer (defaults to `NltkWordTokenizer`) to detect
+  single-character tokens so token-internal punctuation (such as commas inside
+  `1,200`) is left intact instead of converted or spaced as standalone punctuation.
 
 ---
 
@@ -304,6 +309,19 @@ Both NLTK tokenizers work offline without downloading NLTK data.
 
 - **`SpacyWordTokenizer`** – Word-level tokenization using Spacy
 - **`SpacySentenceTokenizer`** – Sentence-level tokenization using Spacy
+
+Requires `pip install 'piraye[full]'`. Import them from their implementation module:
+
+<!-- requires-full -->
+```python
+from piraye.tasks.tokenizer.impl.spacy_tokenizer import (
+    SpacySentenceTokenizer,
+    SpacyWordTokenizer,
+)
+
+words = SpacyWordTokenizer().tokenize("toolkit.")
+assert [(t.content, t.position) for t in words] == [("toolkit", (0, 7)), (".", (7, 8))]
+```
 
 ### Regex-based Tokenizers
 
@@ -346,15 +364,37 @@ identifies the stage and coordinates.
 ### Example Usage
 
 ```python
-from piraye.tasks.tokenizer import NltkSentenceTokenizer
-from piraye.tasks.tokenizer import URLTokenizer
+from piraye.tasks.tokenizer import EmailTokenizer, NltkSentenceTokenizer, URLTokenizer
 from piraye.tasks.tokenizer.pipeline import TokenizerPipeline
 
-pipeline = TokenizerPipeline([NltkSentenceTokenizer(), URLTokenizer()])
-text = "Contact us at support@arusha.dev or info@piraye.ai."
+pipeline = TokenizerPipeline([NltkSentenceTokenizer(), EmailTokenizer(), URLTokenizer()])
+text = "Contact us at support@arusha.dev or visit https://www.arusha.dev."
 tokens = pipeline(text)
 
 assert [t.content for t in tokens] == [text]
+assert [(t.content, t.type) for t in tokens[0].sub_tokens] == [
+    ("support@arusha.dev", "EmailTokenizer"),
+    ("https://www.arusha.dev.", "URLTokenizer"),
+]
+```
+
+### Predefined Pipelines
+
+Piraye exports three lazily initialized pipelines from `piraye.tasks.tokenizer`:
+`word_tokenizer_pipeline`, `sentence_tokenizer_pipeline`, and
+`paragraph_tokenizer_pipeline`. They are created on first access and cached.
+
+```python
+from piraye.tasks.tokenizer import (
+    paragraph_tokenizer_pipeline,
+    sentence_tokenizer_pipeline,
+    word_tokenizer_pipeline,
+)
+
+text = "Email a@b.com. Visit https://b.com!"
+assert len(word_tokenizer_pipeline(text)) == 5
+assert len(sentence_tokenizer_pipeline(text)) == 2
+assert len(paragraph_tokenizer_pipeline(text)) == 1
 ```
 
 ### Paragraph Tokenizer Example

@@ -1,3 +1,5 @@
+# Tokenizing Examples
+
 ## ⚙️ Tokenizer Pipeline Example (Sentence & paragraph)
  
 ```python
@@ -98,6 +100,21 @@ for token in tokens:
 # Token(type=HTMLTokenizer, content='</b>', position=(15, 19), sub_tokens=0)
 # Token(type=HTMLTokenizer, content="<a href='link.html'>", position=(29, 49), sub_tokens=0)
 # Token(type=HTMLTokenizer, content='</a>', position=(55, 59), sub_tokens=0)
+```
+
+## ⚙️ Predefined Pipelines
+
+```python
+from piraye.tasks.tokenizer import (
+    paragraph_tokenizer_pipeline,
+    sentence_tokenizer_pipeline,
+    word_tokenizer_pipeline,
+)
+
+text = "Email a@b.com. Visit https://b.com!"
+assert len(word_tokenizer_pipeline(text)) == 5
+assert len(sentence_tokenizer_pipeline(text)) == 2
+assert len(paragraph_tokenizer_pipeline(text)) == 1
 ```
 
 ## ⚙️ Source-Preserving Default & Cleaned Token Migration
