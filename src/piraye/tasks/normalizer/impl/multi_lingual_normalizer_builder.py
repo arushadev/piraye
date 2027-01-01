@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-from .character_normalizer import Normalizer
+from ..base_normalizer import Normalizer
 from .multi_lingual_normalizer import MultiLingualNormalizer, TokenizationLevel
 from ...tokenizer.base_tokenizer import Tokenizer
 
@@ -29,11 +29,11 @@ class MultiLingualNormalizerBuilder:
         Initialize the MultiLingualNormalizerBuilder.
 
         Args:
-            configs: Dictionary of language codes to impl.
-                    If None, default impl will be used.
+            configs: Custom normalizers keyed by language code. They override
+                     the Persian, Arabic, and English defaults.
         """
         self.__tokenizer: Tokenizer | None = None
-        self.__configs = configs if configs is not None else {}
+        self.__configs = dict(configs) if configs is not None else {}
         self.__tokenization_level = TokenizationLevel.SENTENCE_LEVEL
         self.__main_normalizer_lang = 'fa'
 
@@ -89,7 +89,9 @@ class MultiLingualNormalizerBuilder:
 
     def lingua_mode(self) -> MultiLingualNormalizerBuilder:
         """
-        Set tokenization to Lingua library mixed mode.
+        Use Lingua's language segment boundaries for tokenization.
+
+        Building in this mode raises ValueError if a custom tokenizer is set.
 
         Returns:
             Self for method chaining
@@ -126,7 +128,7 @@ class MultiLingualNormalizerBuilder:
 
     def set_tokenizer(self, tokenizer: Tokenizer) -> MultiLingualNormalizerBuilder:
         """
-        Set a custom tokenizer.
+        Set a custom tokenizer for word or sentence mode.
 
         Args:
             tokenizer: Custom tokenizer instance

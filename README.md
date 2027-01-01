@@ -55,7 +55,7 @@ production-ready for modern NLP pipelines.
 pip install piraye 
 ```
 
-### Full Installation (with Spacy support)
+### Full Installation (with spaCy and multilingual language detection)
 
 ```bash
 pip install piraye[full]
@@ -111,6 +111,26 @@ print(normalized_text)  # "این یک متن تست است ، ۲۴/۱۲/۱۴۰�
 > 📖 For more examples and usage patterns, see [Normalizer Examples](normalizing_examples.md).
 
 ---
+
+### Multilingual normalization
+
+With the `full` extra installed, `MultiLingualNormalizerBuilder` uses Persian,
+Arabic, and English defaults. Use `set_normalizer()` to override individual
+languages and `main_normalizer_lang()` to select the fallback for text whose
+language is unknown or undetected.
+
+```python
+from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import (
+    MultiLingualNormalizerBuilder,
+)
+
+normalizer = MultiLingualNormalizerBuilder().word_level().build()
+text, result = normalizer.normalize("سَلَام Hello مَرْحَبًا")
+```
+
+Word and sentence modes accept a custom tokenizer through `set_tokenizer()`.
+`lingua_mode()` uses Lingua's segment boundaries. Combining it with a custom
+tokenizer raises `ValueError` when building.
 
 ## 📊 Normalizer Output
 
@@ -289,6 +309,8 @@ All tokenizers inherit from the `Tokenizer` abstract base class and produce `Tok
 
 - **`NltkWordTokenizer`** – Word-level tokenization using NLTK
 - **`NltkSentenceTokenizer`** – Sentence-level tokenization using Punkt algorithm
+
+Both NLTK tokenizers work offline without downloading NLTK data.
 
 ### Spacy-based Tokenizers
 

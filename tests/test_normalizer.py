@@ -1,6 +1,8 @@
 import pytest
 
 from piraye import NormalizedText, NormalizerBuilder
+from piraye.tasks.normalizer.mappings import MappingDict
+from piraye.tasks.normalizer.normalizer_builder import Config
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacyWordTokenizer
 
 
@@ -127,3 +129,36 @@ def test_punc_positions(configs, text, expected, positions):
     assert isinstance(result, NormalizedText)
     assert normalized == result.text == expected
     assert result.punc_positions == positions
+
+
+def test_builder_copies_configs():
+    configs = [Config.DIGIT_FA]
+    builder = NormalizerBuilder(configs)
+    configs.clear()
+    builder.diacritic_delete()
+
+    assert configs == []
+    assert builder.build().normalize("سَلَام 12")[0] == "سلام ۱۲"
+
+
+def test_build_does_not_add_implicit_space_mapping_to_builder(monkeypatch):
+    load_jsons = MappingDict.load_jsons
+    requested_configs = []
+
+    def record_configs(configs):
+        requested_configs.append(tuple(configs))
+        return load_jsons(configs)
+
+    monkeypatch.setattr(MappingDict, "load_jsons", record_configs)
+    builder = NormalizerBuilder([Config.DIGIT_FA, Config.ALPHABET_FA]).remove_extra_spaces()
+    first = builder.build()
+    assert builder.build().normalize("a\u00a0\u00a0b") == first.normalize("a\u00a0\u00a0b")
+
+    builder.space_delete()
+    builder.build()
+    assert requested_configs == [
+        ("digit_fa", "alphabet_fa", "space_keep"),
+        ("digit_fa", "alphabet_fa", "space_keep"),
+        ("digit_fa", "alphabet_fa", "space_delete"),
+    ]
+    assert first.normalize("a\u00a0\u00a0b")[0] == "a b"

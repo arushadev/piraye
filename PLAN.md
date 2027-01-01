@@ -138,10 +138,10 @@ Compatibility examples exercised by the baseline include paragraph delimiters an
 
 ### M1.1 · Make imports and tokenizers work offline
 
-- [ ] Remove the invalid `impl/punkt` lookup, automatic downloads and prints. Test the current NLTK word and sentence tokenizers with an empty data directory and network access blocked.
-- [ ] Resolve the three predefined pipelines through module-level `__getattr__` in `tokenizer/__init__.py`. Cache each real instance on first access. Preserve named imports, exports and `isinstance(pipeline, TokenizerPipeline)`.
-- [ ] In a fresh process verify plain `import piraye` produces no output, requests no downloads, reads no mapping JSON and constructs no pipelines. Verify core use without spaCy or Lingua installed.
-- [ ] With the full extras installed, run this check in a fresh interpreter before any pipeline access. Verify that importing Piraye leaves both optional libraries unloaded until requested.
+- [x] Remove the invalid `impl/punkt` lookup, automatic downloads and prints. Test the current NLTK word and sentence tokenizers with an empty data directory and network access blocked.
+- [x] Resolve the three predefined pipelines through module-level `__getattr__` in `tokenizer/__init__.py`. Cache each real instance on first access. Preserve named imports, exports and `isinstance(pipeline, TokenizerPipeline)`.
+- [x] In a fresh process verify plain `import piraye` produces no output, requests no downloads, reads no mapping JSON and constructs no pipelines. Verify core use without spaCy or Lingua installed.
+- [x] With the full extras installed, run this check in a fresh interpreter before any pipeline access. Verify that importing Piraye leaves both optional libraries unloaded until requested.
 
 ```python
 import sys
@@ -165,11 +165,11 @@ for name in ("paragraph_tokenizer_pipeline", "sentence_tokenizer_pipeline",
 
 ### M1.2 · Fix builders and language routing
 
-- [ ] Copy caller configurations and resolve defaults on each build without mutating the builder. Test repeat builds and changes made after creating a normalizer.
-- [ ] Start with Persian, Arabic and English defaults and overlay custom normalizers. Validate the main language at build time. Fall back to it for unknown or undetected languages. Test a partial Persian/Arabic configuration with English input.
-- [ ] Honor a custom tokenizer in word and sentence modes. Instantiate only the tokenizer needed. Document that mixed mode uses Lingua segment boundaries and reject incompatible custom tokenizer settings explicitly.
-- [ ] Exercise actual normalization with default settings and all three modes. Use a recording tokenizer and deterministic detector fixtures to verify routing separately from language detection quality.
-- [ ] Parameterize the multilingual builder and direct normalizer tests over `configs=None` and `configs={}`. Both should load all three defaults. Compare output and metadata against the omitted-argument case at the same tokenization level, and confirm the caller's empty dictionary stays empty.
+- [x] Copy caller configurations and resolve defaults on each build without mutating the builder. Test repeat builds and changes made after creating a normalizer.
+- [x] Start with Persian, Arabic and English defaults and overlay custom normalizers. Validate the main language at build time. Fall back to it for unknown or undetected languages. Test a partial Persian/Arabic configuration with English input.
+- [x] Honor a custom tokenizer in word and sentence modes. Instantiate only the tokenizer needed. Document that mixed mode uses Lingua segment boundaries and reject incompatible custom tokenizer settings explicitly.
+- [x] Exercise actual normalization with default settings and all three modes. Use a recording tokenizer and deterministic detector fixtures to verify routing separately from language detection quality.
+- [x] Parameterize the multilingual builder and direct normalizer tests over `configs=None` and `configs={}`. Both should load all three defaults. Compare output and metadata against the omitted-argument case at the same tokenization level, and confirm the caller's empty dictionary stays empty.
 
 | Configuration | Behavior |
 |---|---|
@@ -198,6 +198,13 @@ assert text and text == result.text
 ```
 
 **Acceptance criteria** — A fresh offline process imports Piraye silently and resolves each predefined pipeline on demand. The default builder normalizes mixed text without a KeyError. Tests verify partial overrides, custom tokenizer use and configuration isolation.
+
+### M1 verification
+
+- A fresh full installation imported Piraye silently with network calls and NLTK data lookups blocked. The subprocess test observed no mapping reads or pipeline construction during import. It checked named imports, exports, real pipeline types and one cached instance per name. spaCy and Lingua loaded only when their implementation modules were explicitly imported.
+- A separate locked core-only installation outside the checkout contained neither optional dependency. Both NLTK tokenizers, all three predefined pipelines and digit normalization worked with network access blocked and an empty NLTK data directory.
+- Builder regressions verified list order, configuration isolation, repeat builds, all three default multilingual modes, English defaults with partial overrides, and build-time validation. Deterministic detector and recording-tokenizer tests checked custom word and sentence routing, mixed-mode segments and fallback for unknown or undetected languages. Explicit `None` and empty configurations matched omitted configurations for both constructors, including result metadata.
+- Python 3.12.16 reported 92 passed and five expected M2 failures. Ruff passed. Wheel and source distribution smoke tests passed in separate installations outside the checkout.
 
 ## M2 · Tokenization correctness and hierarchical merging
 

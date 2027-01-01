@@ -8,9 +8,15 @@ from lingua import Language, LanguageDetectorBuilder
 from ..base_normalizer import Normalizer
 from ..normalized_text import NormalizedText
 from ..normalizer_builder import NormalizerBuilder
-from ...tokenizer.impl.nltk_tokenizer import (
-    Tokenizer, NltkWordTokenizer, NltkSentenceTokenizer
-)
+from ...tokenizer.base_tokenizer import Tokenizer
+from ...tokenizer.impl.nltk_tokenizer import NltkSentenceTokenizer, NltkWordTokenizer
+
+
+_LANGUAGE_CODES = {
+    Language.PERSIAN: "fa",
+    Language.ARABIC: "ar",
+    Language.ENGLISH: "en",
+}
 
 
 class TokenizationLevel(Enum):
@@ -50,44 +56,41 @@ class MultiLingualNormalizer(Normalizer):
         Initialize the MultiLingualNormalizer.
 
         Args:
-            configs: Dictionary mapping language codes to their impl.
-                    Defaults to Persian, Arabic, and English impl.
-            main_normalizer_lang: Main language code for normalizing non-detected text
-            tokenization_level: Level at which to perform language detection
-            tokenizer: Custom tokenizer to use (optional)
+            configs: Custom normalizers keyed by language code. Missing
+                     Persian, Arabic, and English normalizers use defaults.
+            main_normalizer_lang: Language code for undetected text
+            tokenization_level: Tokenization strategy for language detection
+            tokenizer: Optional custom tokenizer for word and sentence modes
+
+        Raises:
+            ValueError: If the main language has no normalizer or mixed mode
+                        is combined with a custom tokenizer.
         """
-        # Set default impl if none provided
-        if configs is None:
-            configs = {
-                'fa': (NormalizerBuilder()
-                       .alphabet_fa().alphabet_en().digit_fa().punctuation_fa()
-                       .diacritic_delete().space_normal().tokenizing()
-                       .remove_extra_spaces().build()),
-                'ar': (NormalizerBuilder()
-                       .alphabet_ar().alphabet_en().digit_ar().punctuation_ar()
-                       .diacritic_delete().space_normal().tokenizing()
-                       .remove_extra_spaces().build()),
-                'en': (NormalizerBuilder()
-                       .alphabet_en().digit_en().punctuation_en()
-                       .diacritic_delete().space_normal().tokenizing()
-                       .remove_extra_spaces().build()),
-            }
+        mixed_mode = tokenization_level is TokenizationLevel.LINGUA_MIXED_MODE
+        if mixed_mode and tokenizer is not None:
+            raise ValueError("Lingua mixed mode uses Lingua segment boundaries and does not accept a custom tokenizer")
 
-        self.__configs = configs
-        self.__tokenization_level = tokenization_level
-        self.__main_normalizer_lang = main_normalizer_lang
+        normalizers = dict(configs) if configs is not None else {}
+        defaults = {
+            "fa": NormalizerBuilder().alphabet_fa().alphabet_en().digit_fa().punctuation_fa(),
+            "ar": NormalizerBuilder().alphabet_ar().alphabet_en().digit_ar().punctuation_ar(),
+            "en": NormalizerBuilder().alphabet_en().digit_en().punctuation_en(),
+        }
+        if main_normalizer_lang not in normalizers and main_normalizer_lang not in defaults:
+            raise ValueError(f"Unknown main normalizer language: {main_normalizer_lang!r}")
 
-        # Set up impl
-        if tokenizer is not None:
-            # Custom tokenizer provided (reserved for future use)
-            pass
+        for code, builder in defaults.items():
+            if code not in normalizers:
+                normalizers[code] = builder.diacritic_delete().space_normal().tokenizing().remove_extra_spaces().build()
 
-        self.__word_tokenizer = NltkWordTokenizer()
-        self.__sentence_tokenizer = NltkSentenceTokenizer()
-
-        # Initialize language detector
-        languages = [Language.PERSIAN, Language.ARABIC, Language.ENGLISH]
-        self.__detector = LanguageDetectorBuilder.from_languages(*languages).build()
+        self.__configs = normalizers
+        self.__main_normalizer = normalizers[main_normalizer_lang]
+        if not mixed_mode and tokenizer is None:
+            tokenizer = (
+                NltkWordTokenizer() if tokenization_level is TokenizationLevel.WORD_LEVEL else NltkSentenceTokenizer()
+            )
+        self.__tokenizer = tokenizer
+        self.__detector = LanguageDetectorBuilder.from_languages(*_LANGUAGE_CODES).build()
 
     def normalize(self, text: str) -> tuple[str, NormalizedText]:
         """
@@ -101,13 +104,10 @@ class MultiLingualNormalizer(Normalizer):
                 - Normalized text
                 - NormalizationResult with shifts and punctuation locations
         """
-        result = ''
-        main_normalizer = self.__configs[self.__main_normalizer_lang]
-
-        if self.__tokenization_level is TokenizationLevel.LINGUA_MIXED_MODE:
-            result = self._normalize_lingua_mode(text, main_normalizer)
+        if self.__tokenizer is None:
+            result = self._normalize_lingua_mode(text, self.__main_normalizer)
         else:
-            result = self._normalize_token_mode(text, main_normalizer)
+            result = self._normalize_token_mode(text, self.__main_normalizer, self.__tokenizer)
 
         return result, NormalizedText(text=result)
 
@@ -145,24 +145,21 @@ class MultiLingualNormalizer(Normalizer):
 
         return result
 
-    def _normalize_token_mode(self, text: str, main_normalizer: Normalizer) -> str:
+    def _normalize_token_mode(self, text: str, main_normalizer: Normalizer, tokenizer: Tokenizer) -> str:
         """
         Normalize text using word or sentence level tokenization.
 
         Args:
             text: Input text
             main_normalizer: Normalizer for non-token sections
+            tokenizer: Tokenizer providing the segment boundaries
 
         Returns:
             Normalized text
         """
         result = ''
 
-        # Select appropriate tokenizer
-        if self.__tokenization_level is TokenizationLevel.WORD_LEVEL:
-            spans = self.__word_tokenizer.tokenize(text)
-        else:
-            spans = self.__sentence_tokenizer.tokenize(text)
+        spans = tokenizer.tokenize(text)
 
         i = 0
         for span in spans:
@@ -173,7 +170,8 @@ class MultiLingualNormalizer(Normalizer):
                 result += main_normalizer.normalize(text[i:start])[0]
 
             # Normalize token
-            normalized = self.__normalize_sub_text(span.content)
+            language = self.__detector.detect_language_of(span.content)
+            normalized = self.__normalize_sub_text(span.content, language)
             result += normalized[0]
             i = end
 
@@ -183,32 +181,9 @@ class MultiLingualNormalizer(Normalizer):
 
         return result
 
-    def __normalize_sub_text(
-            self, sub_text: str,
-            lang: Language | None = None
-    ) -> tuple[str, NormalizedText]:
-        """
-        Normalize a substring with detected or provided language.
-
-        Args:
-            sub_text: Text to normalize
-            lang: Detected language (if None, will be detected)
-
-        Returns:
-            A tuple containing normalized text and NormalizationResult
-        """
-        language = (lang if lang is not None
-                    else self.__detector.detect_language_of(sub_text))
-        normalizer: Normalizer = self.__configs[self.__main_normalizer_lang]
-
-        match language:
-            case Language.ARABIC:
-                normalizer = self.__configs['ar']
-            case Language.PERSIAN:
-                normalizer = self.__configs['fa']
-            case Language.ENGLISH:
-                normalizer = self.__configs['en']
-
+    def __normalize_sub_text(self, sub_text: str, language: Language | None) -> tuple[str, NormalizedText]:
+        code = _LANGUAGE_CODES.get(language)
+        normalizer = self.__configs[code] if code is not None else self.__main_normalizer
         return normalizer.normalize(sub_text)
 
     def span_normalize(self, text: str) -> List[Tuple[int, int, str]]:

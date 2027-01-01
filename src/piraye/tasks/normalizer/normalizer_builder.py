@@ -59,7 +59,7 @@ class NormalizerBuilder:
         :param tokenization: Whether to tokenize the text during normalization.
         """
         self.__tokenizer = None
-        self.__configs: List[Config]  = configs if configs is not None else []
+        self.__configs = list(configs) if configs is not None else []
         self.__remove_extra_spaces = remove_extra_spaces
         self.__tokenization = tokenization
 
@@ -68,13 +68,16 @@ class NormalizerBuilder:
         Build and return a Normalizer instance with the configured options.
         :return: A Normalizer instance with the configured normalization options.
         """
-        if self.__remove_extra_spaces and \
-                not (Config.SPACE_DELETE in self.__configs or
-                     Config.SPACE_KEEP in self.__configs or
-                     Config.SPACE_NORMAL in self.__configs):
-            self.__configs.append(Config.SPACE_KEEP)
-        return CharacterNormalizer([c.value for c in self.__configs],
-                                   self.__remove_extra_spaces, self.__tokenization,self.__tokenizer)
+        configs = list(self.__configs)
+        space_configs = {Config.SPACE_DELETE, Config.SPACE_KEEP, Config.SPACE_NORMAL}
+        if self.__remove_extra_spaces and space_configs.isdisjoint(configs):
+            configs.append(Config.SPACE_KEEP)
+        return CharacterNormalizer(
+            [config.value for config in configs],
+            self.__remove_extra_spaces,
+            self.__tokenization,
+            self.__tokenizer,
+        )
 
     def alphabet_ar(self) -> NormalizerBuilder:
         """

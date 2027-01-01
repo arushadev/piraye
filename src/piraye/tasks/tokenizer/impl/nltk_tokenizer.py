@@ -2,7 +2,6 @@
 from abc import ABC
 from typing import List
 
-import nltk
 from nltk import NLTKWordTokenizer
 from nltk.tokenize.api import TokenizerI
 from nltk.tokenize.punkt import PunktSentenceTokenizer
@@ -14,20 +13,13 @@ from ..token import Token
 # pylint: disable=too-few-public-methods
 class NltkTokenizer(Tokenizer, ABC):
     """
-    Base class for NLTK-based impl.
+    Base class for the built-in NLTK tokenizers.
 
-    This abstract class provides common functionality for impl
-    that use the NLTK library for natural language processing.
-    It ensures that required NLTK data is downloaded.
+    These tokenizers use NLTK's rules without loading pretrained data.
     """
 
     def __init__(self, tokenizer: TokenizerI, clean_before_tokenize=True):
         Tokenizer.__init__(self)
-        try:
-            nltk.data.find('impl/punkt')
-        except LookupError:
-            print("Downloading NLTK punkt tokenizer data...")
-            nltk.download('punkt')
         self.__tokenizer = tokenizer
         self.__clean_before_tokenize = clean_before_tokenize
 
