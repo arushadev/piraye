@@ -7,14 +7,10 @@ code 0 on success and non-zero on failure so CI can detect problems.
 # Skip this smoke test during pytest collection; the file is intended
 # to be runnable as a standalone smoke script but can break CI collection.
 import pytest
-import os
 import sys
 
 @pytest.mark.skip(reason="This test is temporarily disabled for smoke runs.")
 def run_smoke_test():
-    # Add project root to sys.path so the test can import the local `piraye`
-    # package when the file is executed directly (e.g. `python tests/smoke_test.py`).s
-    # sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
     from piraye import NormalizerBuilder
     try:
         # Build a simple normalizer without tokenization to avoid external downloads

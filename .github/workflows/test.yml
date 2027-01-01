@@ -1,0 +1,34 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked --all-extras --dev
+      - name: Unit tests
+        run: uv run --locked pytest tests
+      - name: Build distributions
+        run: uv build
+      - name: Smoke-test wheel and source distribution
+        run: |
+          uv run --isolated --no-project --with pytest --with dist/*.whl tests/smoke_test.py
+          uv run --isolated --no-project --with pytest --with dist/*.tar.gz tests/smoke_test.py

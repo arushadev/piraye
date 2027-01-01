@@ -1,0 +1,61 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    name: Commit conventions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install git-cliff
+        run: |
+          UV_TOOL_BIN_DIR="$RUNNER_TEMP/piraye-tools" uv tool install git-cliff==2.14.2
+          echo "$RUNNER_TEMP/piraye-tools" >> "$GITHUB_PATH"
+      - name: Lint commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Surface invalid commits that release filtering would discard.
+          GIT_CLIFF__GIT__FILTER_COMMITS: "false"
+          GIT_CLIFF__GIT__FILTER_UNCONVENTIONAL: "false"
+          GIT_CLIFF__GIT__REQUIRE_CONVENTIONAL: "true"
+          GIT_CLIFF__GIT__FAIL_ON_UNMATCHED_COMMIT: "true"
+        run: |
+          range=()
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            range=("$BASE..$HEAD_SHA")
+          elif git rev-parse --verify --quiet "$HEAD_SHA^" >/dev/null; then
+            range=("$HEAD_SHA^..$HEAD_SHA")
+          fi
+
+          if ! git-cliff --config cliff.toml --tag-pattern '^$' --offline --no-exec --context "${range[@]}" >/dev/null; then
+            echo "::warning title=Commit convention::Git-cliff reported invalid commit messages. Check the step log for details."
+          fi
+
+  lint:
+    name: Python lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Ruff
+        run: uv run --locked --only-group lint ruff check --output-format github
+      - name: Report line length and complexity
+        run: uv run --locked --only-group lint ruff check --select E501,C90 --exit-zero --output-format concise

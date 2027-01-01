@@ -1,0 +1,57 @@
+[changelog]
+body = '''
+{%- if version %}
+## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{%- else %}
+## Unreleased
+{%- endif %}
+{% set sections = ["💥 Breaking Changes", "✨ Features", "🐛 Bug Fixes",
+                   "⚠️ Deprecations", "⚡ Performance Improvements", "♻️ Code Refactoring",
+                   "↩️ Reverts", "📚 Documentation"] -%}
+{% for section in sections %}
+{%- set entries = commits | filter(attribute="group", value=section) %}
+{%- if entries %}
+### {{ section }}
+{% for commit in entries %}
+{%- set subject = commit.message | trim %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif -%}
+{%- if section == "↩️ Reverts" and subject is matching("^[a-z]+([(][^)]*[)])?!?: ") -%}
+Revert “{{ subject | split(pat=": ") | slice(start=1) | join(sep=": ") }}”
+{%- else -%}
+{{ subject | upper_first }}
+{%- endif %} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/arushadev/piraye/commit/{{ commit.id }}))
+{%- for footer in commit.footers %}
+{%- if (footer.breaking or footer.token == "DEPRECATED") and footer.value | trim != "" %}
+{{ "  - " }}{{ footer.value | trim | replace(from="
+", to="
+    ") }}
+{%- endif %}
+{%- endfor %}
+{%- endfor %}
+{% endif -%}
+{% endfor %}
+{%- if previous.version and version %}
+[{{ version }}]: https://github.com/arushadev/piraye/compare/{{ previous.version }}...{{ version }}
+{%- endif %}
+'''
+trim = false
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+filter_commits = true
+tag_pattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+sort_commits = "oldest"
+# The first matching parser wins. The changelog template sets the display order.
+commit_parsers = [
+    { field = "merge_commit", pattern = "^true$", message = '^Merge (pull request|branch|remote-tracking branch|tag|commit) ', skip = true },
+    { message = '^(feat|fix|perf|refactor|revert|docs|build|ci|test|chore|style)(\([^()\s]+\))?!?: \S', field = "breaking", pattern = "^true$", group = "💥 Breaking Changes" },
+    { message = '^(feat|fix|perf|refactor|revert|docs|build|ci|test|chore|style)(\([^()\s]+\))?!?: \S', footer = '^DEPRECATED:\s*\S', group = "⚠️ Deprecations" },
+    { message = '^feat(\([^()\s]+\))?: \S', group = "✨ Features" },
+    { message = '^fix(\([^()\s]+\))?: \S', group = "🐛 Bug Fixes" },
+    { message = '^perf(\([^()\s]+\))?: \S', group = "⚡ Performance Improvements" },
+    { message = '^refactor(\([^()\s]+\))?: \S', group = "♻️ Code Refactoring" },
+    { message = '^revert(\([^()\s]+\))?: \S', group = "↩️ Reverts" },
+    { message = '^docs(\([^()\s]+\))?: \S', group = "📚 Documentation" },
+    { message = '^(build|ci|test|chore|style)(\([^()\s]+\))?: \S', skip = true },
+]
