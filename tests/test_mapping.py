@@ -14,12 +14,15 @@ def definition(rule, source, output, **clean):
     return {"map": {rule: {"char": output}}, "others": [{"char": source}], "clean": clean}
 
 
-@pytest.mark.parametrize(("rules", "expected"), [
-    (("digit_fa", "digit_en"), "۴"),
-    (("digit_en", "digit_fa"), "4"),
-    (("punc_en", "punc_fa"), ","),
-    (("punc_fa", "punc_en"), "،"),
-])
+@pytest.mark.parametrize(
+    ("rules", "expected"),
+    [
+        (("digit_fa", "digit_en"), "۴"),
+        (("digit_en", "digit_fa"), "4"),
+        (("punc_en", "punc_fa"), ","),
+        (("punc_fa", "punc_en"), "،"),
+    ],
+)
 def test_first_requested_rule_wins(rules, expected):
     source = "4" if rules[0].startswith("digit") else ","
     assert MappingDict.load_jsons(rules)[source].char == expected
@@ -151,3 +154,11 @@ def test_packaged_mapping_resources_are_sorted_validated_and_cached(tmp_path, mo
 def test_invalid_mapping_schema_names_the_problem(records, field):
     with pytest.raises(ValueError, match=field):
         MappingDict.get_mapping(["r"], records)
+
+
+def test_read_json_accepts_a_caller_supplied_path(tmp_path):
+    path = tmp_path / "mapping.json"
+    records = [definition("letter", "a", "b")]
+    path.write_text(json.dumps(records), encoding="utf-8")
+
+    assert MappingDict.read_json(path) == records

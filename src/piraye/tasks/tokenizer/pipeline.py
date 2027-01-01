@@ -1,4 +1,5 @@
 """Pipeline module for chaining multiple impl."""
+
 from typing import List
 from .base_tokenizer import Tokenizer
 from .impl.token_merger import TokenMerger
@@ -50,7 +51,7 @@ class TokenizerPipeline(Tokenizer):
         if not self.tokenizers or not text:
             return []
 
-        tokens = []
+        tokens: list[Token] = []
         for stage, tokenizer in enumerate(self.tokenizers, start=1):
             stage_tokens = tokenizer.tokenize(text)
             _validate_tokens(stage_tokens, len(text), stage, type(tokenizer).__name__)

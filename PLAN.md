@@ -156,8 +156,7 @@ The current `nltk.data.find("impl/punkt")` lookup triggers an unnecessary downlo
 ```python
 import piraye.tasks.tokenizer as tokenizers
 
-for name in ("paragraph_tokenizer_pipeline", "sentence_tokenizer_pipeline",
-             "word_tokenizer_pipeline"):
+for name in ("paragraph_tokenizer_pipeline", "sentence_tokenizer_pipeline", "word_tokenizer_pipeline"):
     pipeline = getattr(tokenizers, name)
     assert isinstance(pipeline, tokenizers.TokenizerPipeline)
     assert getattr(tokenizers, name) is pipeline
@@ -268,9 +267,9 @@ from piraye.tasks.tokenizer.impl.regex_tokenizer import RegexTokenizer
 
 
 def test_shared_child_has_one_parent():
-    left = RegexTokenizer("abcde")    # [0, 5)
-    right = RegexTokenizer("defgh")   # [3, 8)
-    shared = RegexTokenizer("de")     # [3, 5)
+    left = RegexTokenizer("abcde")  # [0, 5)
+    right = RegexTokenizer("defgh")  # [3, 8)
+    shared = RegexTokenizer("de")  # [3, 5)
     for first, second in ((left, right), (right, left)):
         pipeline = TokenizerPipeline([first, second, shared])
         a, b = pipeline("abcdefgh")
@@ -295,8 +294,7 @@ class TokenMerger:
         self,
         previous_tokens: list[Token],
         new_tokens: list[Token],
-    ) -> list[Token]:
-        ...
+    ) -> list[Token]: ...
 ```
 
 The pipeline becomes responsible for orchestration.
@@ -539,8 +537,8 @@ Use the same inputs, Python version and machine for both runs. Report cold and w
 
 ### M5.1 · Expand corpus and property tests
 
-- [ ] Add a multilingual corpus for Persian and Arabic letter variants, ZWNJ, Quranic marks, mixed digits, emoji, bidirectional text, URLs, email and whitespace. Include Arabic mapping and deletion options.
-- [ ] Add property tests for span bounds, child containment, monotonic position mapping, batch lookup equivalence and idempotence where promised. Track coverage and target 90% for core modules.
+- [x] Add a multilingual corpus for Persian and Arabic letter variants, ZWNJ, Quranic marks, mixed digits, emoji, bidirectional text, URLs, email and whitespace. Include Arabic mapping and deletion options.
+- [x] Add property tests for span bounds, child containment, monotonic position mapping, batch lookup equivalence and idempotence where promised. Track coverage and target 90% for core modules.
 
 #### Coverage matrix
 
@@ -572,10 +570,7 @@ for token in tokenizer.tokenize(text):
 #### Position mapping consistency
 
 ```python
-assert result.calc_original_positions(positions) == [
-    result.calc_original_position(position)
-    for position in positions
-]
+assert result.calc_original_positions(positions) == [result.calc_original_position(position) for position in positions]
 ```
 
 #### Child containment
@@ -618,11 +613,18 @@ Store expected text, offsets and punctuation alongside each input and configurat
 
 ### M5.2 · Extend continuous integration
 
-- [ ] Extend existing CI with coverage, type checking, formatting, offline import checks and explicit core-only versus full installations. Retain Python 3.11–3.13, Ruff, commit linting and distribution smoke tests. Track Python 3.14 core and full support separately while the locked Lingua wheel remains unavailable.
+- [x] Extend existing CI with coverage, type checking, formatting, offline import checks and explicit core-only versus full installations. Retain Python 3.11–3.13, Ruff, commit linting and distribution smoke tests. Track Python 3.14 core and full support separately while the locked Lingua wheel remains unavailable.
 
-- [ ] Run documentation examples against installed artifacts. Check that optional imports fail with actionable guidance in core-only environments.
+- [x] Run documentation examples against installed artifacts. Check that optional imports fail with actionable guidance in core-only environments.
 
 **Acceptance criteria** — Corpus and property tests pass. CI reports core coverage against the 90% target and verifies offline imports, core and full installs, types, formatting and distribution smoke tests.
+
+### M5 verification
+
+- The corpus under `tests/data/` contains exact normalized text, source offsets, punctuation positions and token spans. Hypothesis checks source content, span ordering and child containment, monotonic position mapping, scalar and batch equivalence, and idempotence of individual digit and deletion rules.
+- The full suite passed 238 tests on Python 3.11.18, 3.12.16, and 3.13.18. Aggregate branch and statement coverage was 96.26–96.34%, above the CI gate of 90%. Mypy checked 27 source files. Ruff lint and formatting and the local workflow validation passed.
+- Clean wheel and source distribution installations passed smoke tests, offline probes and documentation examples on Python 3.11–3.14 in the core profile and 3.11–3.13 in the full profile. Each artifact ran 17 core or 20 full examples. Core checks verified the installation hint for both optional features. The offline probe blocked network access and NLTK data lookup.
+- The Python 3.14 job uses the core profile. The locked Lingua 2.1.1 has CPython wheels for 3.11–3.13. The lockfile added only development and lint packages and their dependencies.
 
 ## M6 · Architecture and code quality
 
@@ -764,14 +766,7 @@ Example for the README using the existing tuple API after the spacing fix
 ```python
 from piraye import NormalizerBuilder
 
-normalizer = (
-    NormalizerBuilder()
-    .alphabet_en()
-    .punctuation_en()
-    .space_normal()
-    .remove_extra_spaces()
-    .build()
-)
+normalizer = NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces().build()
 text, result = normalizer.normalize("Hello  ,World!")
 assert text == "Hello, World!"
 assert result.calc_original_position(5) == 7

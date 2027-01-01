@@ -11,37 +11,42 @@ from piraye.tasks.normalizer.normalizer_builder import Config
 text = "این یک متن تسة اسﺘ       , 24,12,1400 "
 
 # Full normalization with all features
-normalizer = NormalizerBuilder(
-    [Config.PUNCTUATION_FA]).alphabet_fa().digit_fa().remove_extra_spaces().tokenizing().build()
+normalizer = NormalizerBuilder([Config.PUNCTUATION_FA]).alphabet_fa().digit_fa().remove_extra_spaces().tokenizing().build()
 normalized_text, result = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است ، ۲۴,۱۲,۱۴۰۰"
+assert normalized_text == "این یک متن تست است، ۲۴,۱۲,۱۴۰۰ "
+print(normalized_text)
 print(f"Shifts: {result.shifts}")
 print(f"Punctuation positions: {result.punc_positions}")
 
 # Without tokenizing
 normalizer = NormalizerBuilder([Config.PUNCTUATION_FA]).alphabet_fa().digit_fa().remove_extra_spaces().build()
 normalized_text, _ = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است ، ۲۴، ۱۲، ۱۴۰۰ "
+assert normalized_text == "این یک متن تست است، ۲۴، ۱۲، ۱۴۰۰ "
+print(normalized_text)
 
 # Without remove_extra_spaces
 normalizer = NormalizerBuilder([Config.PUNCTUATION_FA]).alphabet_fa().digit_fa().tokenizing().build()
 normalized_text, _ = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است       ، ۲۴,۱۲,۱۴۰۰ "
+assert normalized_text == "این یک متن تست است       ، ۲۴,۱۲,۱۴۰۰ "
+print(normalized_text)
 
 # Without changing digits
 normalizer = NormalizerBuilder([Config.PUNCTUATION_FA]).alphabet_fa().remove_extra_spaces().tokenizing().build()
 normalized_text, _ = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است ، 24,12,1400 "
+assert normalized_text == "این یک متن تست است، 24,12,1400 "
+print(normalized_text)
 
 # Without modifying alphabets
 normalizer = NormalizerBuilder([Config.PUNCTUATION_FA]).digit_fa().tokenizing().remove_extra_spaces().build()
 normalized_text, _ = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تسة اسﺘ ، ۲۴,۱۲,۱۴۰۰"
+assert normalized_text == "این یک متن تسة اسﺘ، ۲۴,۱۲,۱۴۰۰ "
+print(normalized_text)
 
 # Without changing punctuations
 normalizer = NormalizerBuilder().alphabet_fa().digit_fa().remove_extra_spaces().tokenizing().build()
 normalized_text, _ = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است , ۲۴,۱۲,۱۴۰۰"
+assert normalized_text == "این یک متن تست است , ۲۴,۱۲,۱۴۰۰ "
+print(normalized_text)
 ```
 
 ## Diacritic Removal
@@ -51,14 +56,10 @@ from piraye import NormalizerBuilder
 
 # Delete diacritics and modify non-Persian alphabets
 text = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وآلِ مُحَمَّدٍ وعَجِّلْ فَرَجَهُمْ وسَهِّلْ مَخْرَجَهُمْ والعَنْ أعْدَاءَهُم"
-normalizer = (NormalizerBuilder()
-              .alphabet_fa()
-              .diacritic_delete()
-              .remove_extra_spaces()
-              .tokenizing()
-              .build())
+normalizer = NormalizerBuilder().alphabet_fa().diacritic_delete().remove_extra_spaces().tokenizing().build()
 normalized_text, result = normalizer.normalize(text)
-print(normalized_text)  # "اللهم صل علی محمد وآل محمد وعجل فرجهم وسهل مخرجهم والعن اعداءهم"
+assert normalized_text == "اللهم صل علی محمد وآل محمد وعجل فرجهم وسهل مخرجهم والعن اعداءهم"
+print(normalized_text)
 ```
 
 ## Working with Shifts and Punctuation
@@ -67,12 +68,7 @@ print(normalized_text)  # "اللهم صل علی محمد وآل محمد وع�
 from piraye import NormalizerBuilder
 
 text = "Hello  ,  World  !  How are you?"
-normalizer = (NormalizerBuilder()
-              .alphabet_en()
-              .punctuation_en()
-              .space_normal()
-              .remove_extra_spaces()
-              .build())
+normalizer = NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces().build()
 
 normalized_text, result = normalizer.normalize(text)
 
@@ -99,13 +95,7 @@ from piraye import NormalizerBuilder
 
 # Normalize mixed language text
 text = "این یک test است! Hello, سلام"
-normalizer = (NormalizerBuilder()
-              .alphabet_fa()
-              .alphabet_en()
-              .punctuation_en()
-              .punctuation_fa()
-              .remove_extra_spaces()
-              .build())
+normalizer = NormalizerBuilder().alphabet_fa().alphabet_en().punctuation_en().punctuation_fa().remove_extra_spaces().build()
 
 normalized_text, result = normalizer.normalize(text)
 print(f"Original: '{text}'")
@@ -121,15 +111,9 @@ from piraye.tasks.normalizer.normalizer_builder import Config
 
 # Using specific configurations
 normalizer = NormalizerBuilder(
-    configs=[
-        Config.ALPHABET_FA,
-        Config.DIGIT_FA,
-        Config.PUNCTUATION_FA,
-        Config.SPACE_NORMAL,
-        Config.DIACRITIC_DELETE
-    ],
+    configs=[Config.ALPHABET_FA, Config.DIGIT_FA, Config.PUNCTUATION_FA, Config.SPACE_NORMAL, Config.DIACRITIC_DELETE],
     remove_extra_spaces=True,
-    tokenization=True
+    tokenization=True,
 ).build()
 
 text = "این   یک  متن   است!  ۱۲۳"
@@ -137,17 +121,12 @@ normalized_text, result = normalizer.normalize(text)
 print(normalized_text)
 ```
 
-## Accessing NormalizationResult Properties
+## Accessing NormalizedText Properties
 
 ```python
 from piraye import NormalizerBuilder
 
-normalizer = (NormalizerBuilder()
-              .alphabet_fa()
-              .punctuation_fa()
-              .digit_fa()
-              .remove_extra_spaces()
-              .build())
+normalizer = NormalizerBuilder().alphabet_fa().punctuation_fa().digit_fa().remove_extra_spaces().build()
 
 text = "سلام، این ۱۲۳ است."
 normalized_text, result = normalizer.normalize(text)

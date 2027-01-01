@@ -1,4 +1,5 @@
 """Builder for multi-lingual normalizer configuration."""
+
 from __future__ import annotations
 
 from typing import Dict
@@ -35,7 +36,7 @@ class MultiLingualNormalizerBuilder:
         self.__tokenizer: Tokenizer | None = None
         self.__configs = dict(configs) if configs is not None else {}
         self.__tokenization_level = TokenizationLevel.SENTENCE_LEVEL
-        self.__main_normalizer_lang = 'fa'
+        self.__main_normalizer_lang = "fa"
 
     def build(self) -> MultiLingualNormalizer:
         """
@@ -44,17 +45,9 @@ class MultiLingualNormalizerBuilder:
         Returns:
             Configured MultiLingualNormalizer instance
         """
-        return MultiLingualNormalizer(
-            self.__configs,
-            self.__main_normalizer_lang,
-            self.__tokenization_level,
-            self.__tokenizer
-        )
+        return MultiLingualNormalizer(self.__configs, self.__main_normalizer_lang, self.__tokenization_level, self.__tokenizer)
 
-    def tokenization_level(
-            self,
-            tokenization_level: TokenizationLevel
-    ) -> MultiLingualNormalizerBuilder:
+    def tokenization_level(self, tokenization_level: TokenizationLevel) -> MultiLingualNormalizerBuilder:
         """
         Set the tokenization level for language detection.
 

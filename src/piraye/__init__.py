@@ -1,4 +1,5 @@
 """This module includes Normalizer and NormalizerBuilder"""
+
 from .tasks.normalizer.base_normalizer import Normalizer
 from .tasks.normalizer.normalized_text import NormalizedText
 from .tasks.normalizer.normalizer_builder import NormalizerBuilder

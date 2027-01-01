@@ -1,4 +1,5 @@
 """Multi-lingual text normalizer implementation."""
+
 from collections.abc import Iterator
 from dataclasses import replace
 from enum import Enum
@@ -7,7 +8,15 @@ from threading import Lock
 from typing import Dict, List, Tuple
 
 # pylint: disable=import-error,no-name-in-module
-from lingua import Language, LanguageDetector, LanguageDetectorBuilder
+try:
+    from lingua import Language, LanguageDetector, LanguageDetectorBuilder
+except ModuleNotFoundError as exc:
+    if exc.name != "lingua":
+        raise
+    raise ModuleNotFoundError(
+        "Multilingual normalization requires Lingua. Install it with pip install 'piraye[full]'.",
+        name=exc.name,
+    ) from exc
 
 from ..base_normalizer import Normalizer
 from ..normalized_text import NormalizedText
@@ -46,6 +55,7 @@ class TokenizationLevel(Enum):
         SENTENCE_LEVEL: Detect language at the sentence level
         LINGUA_MIXED_MODE: Use Lingua library's mixed-mode detection
     """
+
     WORD_LEVEL = 1
     SENTENCE_LEVEL = 2
     LINGUA_MIXED_MODE = 3
@@ -65,11 +75,13 @@ class MultiLingualNormalizer(Normalizer):
     - Lingua mixed mode: Uses Lingua library's advanced language detection
     """
 
-    def __init__(self,
-                 configs: Dict[str, Normalizer] | None = None,
-                 main_normalizer_lang: str = 'fa',
-                 tokenization_level: TokenizationLevel = TokenizationLevel.WORD_LEVEL,
-                 tokenizer: Tokenizer | None = None):
+    def __init__(
+        self,
+        configs: Dict[str, Normalizer] | None = None,
+        main_normalizer_lang: str = "fa",
+        tokenization_level: TokenizationLevel = TokenizationLevel.WORD_LEVEL,
+        tokenizer: Tokenizer | None = None,
+    ):
         """
         Initialize the MultiLingualNormalizer.
 
@@ -104,9 +116,7 @@ class MultiLingualNormalizer(Normalizer):
         self.__configs = normalizers
         self.__main_normalizer = normalizers[main_normalizer_lang]
         if not mixed_mode and tokenizer is None:
-            tokenizer = (
-                NltkWordTokenizer() if tokenization_level is TokenizationLevel.WORD_LEVEL else NltkSentenceTokenizer()
-            )
+            tokenizer = NltkWordTokenizer() if tokenization_level is TokenizationLevel.WORD_LEVEL else NltkSentenceTokenizer()
         self.__tokenizer = tokenizer
         self.__detector = _detector_for(tuple(_LANGUAGE_CODES))
 
@@ -154,7 +164,7 @@ class MultiLingualNormalizer(Normalizer):
                 yield start, end, self._normalizer_for(language)
 
     def _normalizer_for(self, language: Language | None) -> Normalizer:
-        code = _LANGUAGE_CODES.get(language)
+        code = _LANGUAGE_CODES.get(language) if language is not None else None
         return self.__configs[code] if code is not None else self.__main_normalizer
 
     @staticmethod

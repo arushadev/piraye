@@ -1,4 +1,5 @@
 """Base class for all impl."""
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import cache, cached_property
@@ -35,10 +36,10 @@ class _CleanedText:
 class Tokenizer(ABC):
     """
     Abstract base class that defines the interface for text tokenization.
-    
+
     Subclasses should implement the tokenize method to split input text into tokens,
     enabling flexible and extensible tokenization strategies for various use cases.
-    
+
     Return nonempty, half-open source spans in nondecreasing start order.
     Apply the same ordering to each list of child tokens.
     """
@@ -54,10 +55,10 @@ class Tokenizer(ABC):
     def _clean_text(self, text: str) -> str:
         """
         Clean the input text by normalizing digits and punctuation.
-        
+
         Args:
             text: The input text to clean
-            
+
         Returns:
             Cleaned text with normalized characters
         """
@@ -98,10 +99,10 @@ class Tokenizer(ABC):
     def tokenize(self, text: str) -> List[Token]:
         """
         Tokenize the input text into a list of tokens.
-        
+
         Args:
             text: The input string to be tokenized
-            
+
         Returns:
             A list of Token objects extracted from the input text
         """

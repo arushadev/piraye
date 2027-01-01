@@ -1,0 +1,26 @@
+[
+  {
+    "id": "only-whitespace",
+    "text": " \t\n  ",
+    "configs": ["space_normal", "remove_extra_spaces"],
+    "expected": "\n",
+    "offsets": [2, 5],
+    "punctuation": []
+  },
+  {
+    "id": "newline-priority",
+    "text": "a\t \nb",
+    "configs": ["space_normal", "remove_extra_spaces"],
+    "expected": "a\nb",
+    "offsets": [0, 3, 4, 5],
+    "punctuation": []
+  },
+  {
+    "id": "delete-spaces-and-zwnj",
+    "text": "a ‌b",
+    "configs": ["space_delete"],
+    "expected": "ab",
+    "offsets": [0, 3, 4],
+    "punctuation": []
+  }
+]

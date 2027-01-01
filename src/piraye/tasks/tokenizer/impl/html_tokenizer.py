@@ -1,4 +1,5 @@
 """HTML tokenizer implementation."""
+
 from .regex_tokenizer import RegexTokenizer
 
 
@@ -13,5 +14,5 @@ class HTMLTokenizer(RegexTokenizer):
 
     def __init__(self, *, source_preserving: bool = False):
         """Initialize the HTMLTokenizer with an HTML tag matching pattern."""
-        pattern = r'<(?:!--.*?--|[^>]+)>'
+        pattern = r"<(?:!--.*?--|[^>]+)>"
         super().__init__(pattern, source_preserving=source_preserving)

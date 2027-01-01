@@ -61,7 +61,7 @@ def test_shift():
     [
         ("«", '"', [0]),
         (" «««« تست ", ' """" تست ', [1, 2, 3, 4]),
-        (" \" تست '' تست «««« تست ", " \" تست '' تست \"\"\"\" تست ", [1, 7, 8, 14, 15, 16, 17]),
+        (" \" تست '' تست «««« تست ", ' " تست \'\' تست """" تست ', [1, 7, 8, 14, 15, 16, 17]),
     ],
 )
 def test_quotes(use_spacy, text, expected, positions):
@@ -117,8 +117,18 @@ def test_quotes(use_spacy, text, expected, positions):
         (("alphabet_en", "punctuation_en"), "", "", []),
     ],
     ids=[
-        "english", "persian", "multiple-marks", "no-marks", "marks-only", "mixed-languages",
-        "whitespace", "brackets", "persian-semicolon", "decimals", "source-order", "empty",
+        "english",
+        "persian",
+        "multiple-marks",
+        "no-marks",
+        "marks-only",
+        "mixed-languages",
+        "whitespace",
+        "brackets",
+        "persian-semicolon",
+        "decimals",
+        "source-order",
+        "empty",
     ],
 )
 def test_punc_positions(configs, text, expected, positions):

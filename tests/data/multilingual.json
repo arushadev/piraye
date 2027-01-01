@@ -1,0 +1,19 @@
+[
+  {
+    "id": "bidi-and-emoji",
+    "text": "⁧سلام⁩ 👩‍💻 I’m here.",
+    "configs": ["punctuation_en"],
+    "expected": "⁧سلام⁩ 👩‍💻 I’m here.",
+    "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    "punctuation": [19]
+  },
+  {
+    "id": "three-language-join",
+    "text": "سَلَام. Hello! مَرْحَبًا.",
+    "configs": [],
+    "expected": "سلام. Hello! مرحبا.",
+    "offsets": [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 21, 23, 24, 25],
+    "punctuation": [4, 11, 18],
+    "modes": ["word_level", "sentence_level", "lingua_mode"]
+  }
+]

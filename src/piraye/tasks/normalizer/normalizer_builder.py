@@ -1,4 +1,5 @@
-"""This module is for config set """
+"""This module is for config set"""
+
 from __future__ import annotations
 
 import enum
@@ -13,6 +14,7 @@ class Config(enum.Enum):
     """
     List of all available configs in this normalizer
     """
+
     ALPHABET_AR = "alphabet_ar"
     ALPHABET_EN = "alphabet_en"
     ALPHABET_FA = "alphabet_fa"
@@ -49,16 +51,14 @@ class NormalizerBuilder:
         build an instance of normalizer with current config
     """
 
-    def __init__(self, configs: List[Config] | None = None,
-                 remove_extra_spaces: bool = False,
-                 tokenization: bool = False):
+    def __init__(self, configs: List[Config] | None = None, remove_extra_spaces: bool = False, tokenization: bool = False):
         """
         Constructor for NormalizerBuilder.
         :param configs: List of normalizer configs to initialize with.
         :param remove_extra_spaces: Whether to remove extra spaces during normalization
         :param tokenization: Whether to tokenize the text during normalization.
         """
-        self.__tokenizer = None
+        self.__tokenizer: Tokenizer | None = None
         self.__configs = list(configs) if configs is not None else []
         self.__remove_extra_spaces = remove_extra_spaces
         self.__tokenization = tokenization
@@ -199,15 +199,14 @@ class NormalizerBuilder:
         self.__remove_extra_spaces = remove_extra_spaces
         return self
 
-    def tokenizing(self, tokenization: bool = True,
-                   tokenizer: Tokenizer | None = None) -> NormalizerBuilder:
+    def tokenizing(self, tokenization: bool = True, tokenizer: Tokenizer | None = None) -> NormalizerBuilder:
         """
         Configure whether to tokenize text during normalization.
-        
+
         Args:
             tokenization: Whether to enable tokenization
             tokenizer: Custom tokenizer to use (defaults to NltkWordTokenizer if None)
-        
+
         Returns:
             Self for method chaining
         """

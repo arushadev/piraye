@@ -35,3 +35,5 @@
   keeps an ASCII comma. Configure Persian punctuation first to produce `،`.
   Conflicting source definitions within a single rule now raise a descriptive
   error. The packaged rules preserve their existing single-rule outputs.
+- Importing multilingual normalization or a spaCy tokenizer without its
+  optional dependency now explains how to install `piraye[full]`.

@@ -39,8 +39,10 @@ def _rules_from_documents(documents: Iterable[tuple[str, object]]) -> dict[str, 
             others = record.get("others")
             if not isinstance(others, list):
                 raise ValueError(f"{location}: others must be an array")
-            if any(not isinstance(alias, dict) or not isinstance(alias.get("char"), str)
-                   or len(alias["char"]) != 1 for alias in others):
+            if any(
+                not isinstance(alias, dict) or not isinstance(alias.get("char"), str) or len(alias["char"]) != 1
+                for alias in others
+            ):
                 raise ValueError(f"{location}: each others.char must be a single character")
 
             clean = record.get("clean")
@@ -76,7 +78,7 @@ def _rules_from_documents(documents: Iterable[tuple[str, object]]) -> dict[str, 
         if source not in explicit[rule]:
             raise ValueError(f"{location}: rule {rule!r} for {source!r} conflicts with {previous_location}")
 
-    rules = {}
+    rules: dict[str, Mapping[str, CharConfig]] = {}
     for rule, inputs in explicit.items():
         for source, (config, _) in aliases[rule].items():
             inputs.setdefault(source, config)

@@ -1,10 +1,19 @@
 """Spacy-based tokenizer implementations."""
+
 import sys
 from abc import ABC
 from typing import List
 
-from spacy.lang.en import English  # pylint: disable=import-error
-from spacy.pipeline import Sentencizer  # pylint: disable=import-error
+try:
+    from spacy.lang.en import English
+    from spacy.pipeline import Sentencizer
+except ModuleNotFoundError as exc:
+    if exc.name != "spacy":
+        raise
+    raise ModuleNotFoundError(
+        "spaCy tokenizers require spaCy. Install it with pip install 'piraye[full]'.",
+        name=exc.name,
+    ) from exc
 
 from ..token import Token
 from ..base_tokenizer import Tokenizer
@@ -90,12 +99,7 @@ class SpacySentenceTokenizer(SpacyTokenizer):
                 sentence_end = span.idx + len(span.text)
                 start, end = cleaned.source_span(last_index, sentence_end)
                 tokens.append(
-                    Token(
-                        content=text[start:end],
-                        position=(start, end),
-                        type="SpacySentenceTokenizer",
-                        sub_tokens=[]
-                    )
+                    Token(content=text[start:end], position=(start, end), type="SpacySentenceTokenizer", sub_tokens=[])
                 )
                 last_index = sentence_end
 

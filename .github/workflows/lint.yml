@@ -62,5 +62,7 @@ jobs:
           enable-cache: true
       - name: Ruff
         run: uv run --locked --only-group lint ruff check --output-format github
+      - name: Check formatting
+        run: uv run --locked --only-group lint ruff format --check .
       - name: Report line length and complexity
         run: uv run --locked --only-group lint ruff check --select E501,C90 --exit-zero --output-format concise

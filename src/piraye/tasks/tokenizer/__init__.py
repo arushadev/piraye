@@ -35,6 +35,7 @@ def __getattr__(name: str) -> TokenizerPipeline:
 def __dir__() -> list[str]:
     return sorted(globals().keys() | _PIPELINE_STAGES.keys())
 
+
 __all__ = [
     # Pipelines
     "paragraph_tokenizer_pipeline",

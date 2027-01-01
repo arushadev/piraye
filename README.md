@@ -63,6 +63,10 @@ pip install piraye[full]
 
 **Requirements**: Python 3.11+
 
+CI verifies core installations on Python 3.11–3.14 and installations with the
+`full` extra on Python 3.11–3.13. Full testing on Python 3.14 is tracked separately
+because the locked Lingua release has no wheel for it.
+
 ---
 
 ## 🧠 Quick Start: Text Normalization
@@ -76,17 +80,12 @@ and removing extra spaces to produce clean, consistent text ready for NLP proces
 from piraye import NormalizerBuilder
 
 text = "این یک متن تسة اسﺘ       , 24/12/1400 "
-normalizer = (NormalizerBuilder()
-              .alphabet_fa()
-              .digit_fa()
-              .punctuation_fa()
-              .tokenizing()
-              .remove_extra_spaces()
-              .build())
+normalizer = NormalizerBuilder().alphabet_fa().digit_fa().punctuation_fa().tokenizing().remove_extra_spaces().build()
 
-# normalize() returns tuple: (normalized_text, NormalizationResult)
+# normalize() returns tuple: (normalized_text, NormalizedText)
 normalized_text, result = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است ، ۲۴/۱۲/۱۴۰۰"
+assert normalized_text == "این یک متن تست است، ۲۴/۱۲/۱۴۰۰ "
+print(normalized_text)
 print(result.shifts)  # Position shifts for mapping
 print(result.punc_positions)  # Punctuation locations in normalized text
 ```
@@ -99,13 +98,12 @@ from piraye.tasks.normalizer.normalizer_builder import Config
 
 text = "این یک متن تسة اسﺘ       , 24/12/1400 "
 normalizer = NormalizerBuilder(
-    configs=[Config.PUNCTUATION_FA, Config.ALPHABET_FA, Config.DIGIT_FA],
-    remove_extra_spaces=True,
-    tokenization=True
+    configs=[Config.PUNCTUATION_FA, Config.ALPHABET_FA, Config.DIGIT_FA], remove_extra_spaces=True, tokenization=True
 ).build()
 
 normalized_text, result = normalizer.normalize(text)
-print(normalized_text)  # "این یک متن تست است ، ۲۴/۱۲/۱۴۰۰"
+assert normalized_text == "این یک متن تست است، ۲۴/۱۲/۱۴۰۰ "
+print(normalized_text)
 ```
 
 > 📖 For more examples and usage patterns, see [Normalizer Examples](normalizing_examples.md).
@@ -119,6 +117,7 @@ Arabic, and English defaults. Use `set_normalizer()` to override individual
 languages and `main_normalizer_lang()` to select the fallback for text whose
 language is unknown or undetected.
 
+<!-- requires-full -->
 ```python
 from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import (
     MultiLingualNormalizerBuilder,
@@ -126,6 +125,7 @@ from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import (
 
 normalizer = MultiLingualNormalizerBuilder().word_level().build()
 text, result = normalizer.normalize("سَلَام Hello مَرْحَبًا")
+assert text == result.text == "سلام Hello مرحبا"
 ```
 
 Word and sentence modes accept a custom tokenizer through `set_tokenizer()`.
@@ -134,17 +134,10 @@ tokenizer raises `ValueError` when building.
 
 ## 📊 Normalizer Output
 
-The `normalize()` method returns a tuple containing the normalized text and a `NormalizationResult` object with
-metadata.
+`normalize(text)` returns `tuple[str, NormalizedText]`. The result object
+contains metadata for the normalized string.
 
-### Return Value Structure
-
-```python
-normalized_text, result = normalizer.normalize(text)
-# Returns: tuple[str, NormalizationResult]
-```
-
-### NormalizationResult Properties
+### NormalizedText Properties
 
 | Property         | Type                    | Description                                                                                           |
 |------------------|-------------------------|-------------------------------------------------------------------------------------------------------|
@@ -156,29 +149,14 @@ normalized_text, result = normalizer.normalize(text)
 ```python
 from piraye import NormalizerBuilder
 
-normalizer = (NormalizerBuilder()
-              .alphabet_fa()
-              .punctuation_fa()
-              .digit_fa()
-              .remove_extra_spaces()
-              .build())
+normalizer = NormalizerBuilder().alphabet_fa().punctuation_fa().digit_fa().remove_extra_spaces().build()
 
 text = "سلام،  این  ۱۲۳  است."
 normalized_text, result = normalizer.normalize(text)
 
-# Normalized text
-print(normalized_text)
-# Output: "سلام، این ۱۲۳ است."
-
-# Shifts for position mapping
-print(result.shifts)
-# Output: [(4, 0), (9, 1), (13, 2), (17, 3)]
-# Each tuple represents (position_in_normalized_text, cumulative_shift_from_original)
-
-# Punctuation positions
-print(result.punc_positions)
-# Output: [4, 17]
-# Positions where punctuation characters (، and .) are located in normalized text
+assert normalized_text == "سلام، این ۱۲۳ است."
+assert result.shifts == [(6, 1), (10, 1), (14, 1)]
+assert result.punc_positions == [4, 17]
 
 # Access individual punctuation characters
 for pos in result.punc_positions:
@@ -206,12 +184,7 @@ normalized boundary maps to the original length.
 ```python
 from piraye import NormalizerBuilder
 
-normalizer = (NormalizerBuilder()
-              .space_normal()
-              .remove_extra_spaces()
-              .alphabet_en()
-              .punctuation_en()
-              .build())
+normalizer = NormalizerBuilder().space_normal().remove_extra_spaces().alphabet_en().punctuation_en().build()
 text = "Hello  ,World!"
 normalized_text, result = normalizer.normalize(text)
 
@@ -225,10 +198,7 @@ assert result.calc_original_positions([5, 12, len(normalized_text)]) == [7, 13, 
 ```python
 from piraye import NormalizerBuilder
 
-normalizer = (NormalizerBuilder()
-              .alphabet_fa()
-              .punctuation_fa()
-              .build())
+normalizer = NormalizerBuilder().alphabet_fa().punctuation_fa().build()
 
 text = "سلام، این یک متن است."
 normalized_text, result = normalizer.normalize(text)
@@ -249,6 +219,9 @@ print(f"Punctuation characters: {punc_chars}")
 When configured rules overlap, the first rule added to the builder wins for
 that source character. For example, `digit_fa().digit_en()` maps `4` to `۴`,
 and reversing the calls keeps `4`.
+
+Repeated application of a single digit-conversion or deletion rule yields the
+same text after the first pass.
 
 Piraye provides various configurations for text normalization:
 
@@ -352,16 +325,11 @@ from piraye.tasks.tokenizer import NltkSentenceTokenizer
 from piraye.tasks.tokenizer import URLTokenizer
 from piraye.tasks.tokenizer.pipeline import TokenizerPipeline
 
-pipeline = TokenizerPipeline([
-    NltkSentenceTokenizer(),
-    URLTokenizer()
-])
+pipeline = TokenizerPipeline([NltkSentenceTokenizer(), URLTokenizer()])
 text = "Contact us at support@arusha.dev or info@piraye.ai."
 tokens = pipeline(text)
 
-print([t.content for t in tokens])
-
-# ["Contact us at support@arusha.dev or info@piraye.ai."]
+assert [t.content for t in tokens] == [text]
 ```
 
 ### Paragraph Tokenizer Example
@@ -373,12 +341,11 @@ text = "First paragraph.\nSecond paragraph.\nThird paragraph."
 tokenizer = ParagraphTokenizer()
 tokens = tokenizer.tokenize(text)
 
-for token in tokens:
-    print(token)
-
-# Token(content='First paragraph.', type='Paragraph', position=(0, 16), sub_tokens=[])
-# Token(content='\nSecond paragraph.', type='Paragraph', position=(16, 34), sub_tokens=[]) 
-# Token(content='\nThird paragraph.', type='Paragraph', position=(34, 51), sub_tokens=[])
+assert [(token.content, token.position) for token in tokens] == [
+    ("First paragraph.", (0, 16)),
+    ("\nSecond paragraph.", (16, 34)),
+    ("\nThird paragraph.", (34, 51)),
+]
 ```
 
 > 📖 For more examples and usage patterns, see [Tokenizing Examples](tokenizing_examples.md).

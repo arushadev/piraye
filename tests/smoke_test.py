@@ -32,14 +32,7 @@ def run_smoke_test():
     for relative_path in MAPPING_FILES:
         assert MappingDict.read_json(data_dir / relative_path), relative_path
 
-    normalizer = (
-        NormalizerBuilder()
-        .alphabet_en()
-        .punctuation_en()
-        .space_normal()
-        .remove_extra_spaces()
-        .build()
-    )
+    normalizer = NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces().build()
     normalized, result = normalizer.normalize("Hello  ,World!")
 
     assert normalized == result.text == "Hello, World!"

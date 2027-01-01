@@ -4,6 +4,7 @@ NormalizationResult data class for text normalization metadata.
 This module provides the NormalizationResult class which encapsulates
 the results and metadata from text normalization operations.
 """
+
 from dataclasses import dataclass, field
 
 
@@ -17,6 +18,7 @@ class NormalizedText:
                 during normalization for mapping back to original text
         punc_positions: List of punctuation locations in the normalized text
     """
+
     text: str = ""
     shifts: list[tuple[int, int]] = field(default_factory=list)
     punc_positions: list[int] = field(default_factory=list)

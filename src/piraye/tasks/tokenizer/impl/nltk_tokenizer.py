@@ -1,4 +1,5 @@
 """NLTK-based tokenizer implementations."""
+
 from abc import ABC
 from typing import List
 

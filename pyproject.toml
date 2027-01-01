@@ -59,9 +59,28 @@ piraye = ["**/*.json"]
 
 [dependency-groups]
 dev = [
-    "pytest", "tqdm", "spacy", "lingua-language-detector"
+    "pytest", "pytest-cov", "hypothesis", "tqdm", "spacy", "lingua-language-detector"
 ]
-lint = ["ruff"]
+lint = ["ruff", "mypy"]
+
+[tool.coverage.run]
+branch = true
+patch = ["subprocess"]
+source = ["piraye"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+precision = 2
+
+[tool.mypy]
+files = ["src/piraye"]
+python_version = "3.11"
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["nltk", "nltk.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 127

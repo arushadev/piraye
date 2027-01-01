@@ -69,6 +69,23 @@ GitHub Actions runs the commit checks in the [Lint workflow](.github/workflows/l
 
 Run the required Python lint checks locally with `uv run --locked --only-group lint ruff check`.
 
+## Verification
+
+```sh
+uv sync --locked --all-extras --dev --group lint
+uv run --locked --no-sync pytest --cov --cov-report=term-missing tests
+uv run --locked --no-sync mypy
+uv run --locked --no-sync ruff check .
+uv run --locked --no-sync ruff format --check .
+```
+
+The suite enforces 90% aggregate branch and statement coverage for Piraye.
+The test workflow also checks the wheel and source distribution in separate
+core and full environments outside the checkout. The offline probe blocks
+network and NLTK data access. Each executable Python documentation block
+runs independently against the installed artifact. Put
+`<!-- requires-full -->` immediately above blocks that use optional dependencies.
+
 ## Releasing
 
 Add optional handwritten notes to [UNRELEASED.md](UNRELEASED.md). The release

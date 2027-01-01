@@ -1,0 +1,10 @@
+[
+  {
+    "id": "spacing-and-insertion",
+    "text": "Hello  ,World!",
+    "configs": ["punctuation_en", "space_normal", "remove_extra_spaces"],
+    "expected": "Hello, World!",
+    "offsets": [0, 1, 2, 3, 4, 7, 8, 8, 9, 10, 11, 12, 13, 14],
+    "punctuation": [5, 12]
+  }
+]

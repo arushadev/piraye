@@ -34,11 +34,13 @@ class TokenMerger:
         if not new_tokens:
             return previous_tokens
 
-        roots = self._merge_siblings([
-            [_Node(token, 0) for token in previous_tokens],
-            [_Node(token, 1) for token in new_tokens],
-        ])
-        result = []
+        roots = self._merge_siblings(
+            [
+                [_Node(token, 0) for token in previous_tokens],
+                [_Node(token, 1) for token in new_tokens],
+            ]
+        )
+        result: list[Token] = []
         pending = [(roots, result)]
         while pending:
             nodes, output = pending.pop()
@@ -57,8 +59,8 @@ class TokenMerger:
         if len(streams) < 2:
             return streams[0] if streams else []
 
-        result = []
-        overlap = []
+        result: list[_Node] = []
+        overlap: list[_Node] = []
         right_edge = 0
         for node in merge(*streams, key=lambda item: item.position[0]):
             start, end = node.position
@@ -149,9 +151,7 @@ def _find_parents(
     # visited and end at or after the current end. A Fenwick tree over
     # descending ends answers that prefix-minimum query in logarithmic time.
     ranks = {end: rank for rank, end in enumerate(sorted({end for _, end in positions}, reverse=True), 1)}
-    best_by_stage: list[list[tuple[int, int, int] | None]] = [
-        [None] * (len(ranks) + 1) for _ in range(2)
-    ]
+    best_by_stage: list[list[tuple[int, int, int] | None]] = [[None] * (len(ranks) + 1) for _ in range(2)]
     parents = {}
 
     for start, end in positions:

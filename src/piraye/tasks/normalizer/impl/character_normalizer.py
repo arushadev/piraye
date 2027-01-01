@@ -1,4 +1,5 @@
 """Character-level text normalizer implementation."""
+
 from __future__ import annotations
 
 from functools import cached_property
@@ -13,26 +14,32 @@ from ...tokenizer.impl.nltk_tokenizer import NltkWordTokenizer
 
 from .normalization_state import NormalizationState
 
+
 # pylint: disable=too-few-public-methods
 class CharacterNormalizer(Normalizer):
     """
     Character-level normalizer implementation.
-    
+
     This normalizer processes text character by character, applying configured
     transformations such as alphabet normalization, digit conversion, and
     punctuation standardization.
-    
+
     Attributes:
         __configs: List of normalization configuration names
         __remove_extra_spaces: Whether to consolidate multiple spaces
         __tokenizer: Optional tokenizer for token-aware normalization
     """
 
-    def __init__(self, configs: List[str] | None = None, remove_extra_spaces: bool = True,
-                 tokenization: bool = True, tokenizer: Tokenizer | None = None):
+    def __init__(
+        self,
+        configs: List[str] | None = None,
+        remove_extra_spaces: bool = True,
+        tokenization: bool = True,
+        tokenizer: Tokenizer | None = None,
+    ):
         """
         Initialize the CharacterNormalizer.
-        
+
         Args:
             configs: List of normalizer configuration names to apply
             remove_extra_spaces: Whether to remove extra spaces during normalization
@@ -44,6 +51,7 @@ class CharacterNormalizer(Normalizer):
         self.__remove_extra_spaces = remove_extra_spaces
         self.__mapping = MappingDict.load_jsons(self.__configs)
 
+        self.__tokenizer: Tokenizer | None
         if tokenization and tokenizer:
             self.__tokenizer = tokenizer
         elif tokenization:
@@ -55,13 +63,13 @@ class CharacterNormalizer(Normalizer):
     def normalize(self, text: str) -> tuple[str, NormalizedText]:
         """
         Normalize the given text according to configured rules.
-        
+
         This method processes text character by character, applying normalization
         rules while tracking position shifts for mapping back to the original text.
-        
+
         Args:
             text: Text to be normalized
-            
+
         Returns:
             A tuple containing:
                 - Normalized text
@@ -104,13 +112,13 @@ class CharacterNormalizer(Normalizer):
     def __tokenize(self, text: str) -> List[bool]:
         """
         Create a boolean list indicating which characters are tokens.
-        
+
         This method uses the configured tokenizer to identify token boundaries
         and returns a boolean list where True indicates the character is part of a token.
-        
+
         Args:
             text: The input text to analyze
-            
+
         Returns:
             List of booleans, one per character, indicating token membership
         """

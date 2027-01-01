@@ -2,23 +2,23 @@
  
 ```python
 from piraye.tasks.tokenizer import NltkSentenceTokenizer
-from piraye.tasks.tokenizer import ParagraphTokenizer 
+from piraye.tasks.tokenizer import ParagraphTokenizer
 from piraye.tasks.tokenizer.pipeline import TokenizerPipeline
 
-pipeline = TokenizerPipeline([
-    NltkSentenceTokenizer(),
-    ParagraphTokenizer()
-])
+pipeline = TokenizerPipeline([NltkSentenceTokenizer(), ParagraphTokenizer()])
 
 text = "This is a sentence.\nThis is a paragraph."
 tokens = pipeline(text)
-print([token for token in tokens])
+assert [token.position for token in tokens] == [(0, 19), (19, 40)]
+assert [child.position for child in tokens[1].sub_tokens] == [(20, 40)]
+print(tokens)
 
 # [Token(content='This is a sentence.', type='Paragraph', position=(0, 19), sub_tokens=[]),
 #  Token(content='\nThis is a paragraph.', type='Paragraph', position=(19, 40), sub_tokens=[Token(content='This is a paragraph.', type='NltkSentenceTokenizer', position=(20, 40), sub_tokens=[])])]
 ```
 ## ⚙️ Spacy Sentence Tokenizer Example
 
+<!-- requires-full -->
 ```python
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacySentenceTokenizer
 
@@ -28,11 +28,14 @@ tokens = tokenizer.tokenize(text)
 for token in tokens:
     print(token)
 
+assert [token.position for token in tokens] == [(0, 19), (19, 52)]
+
 # Token(type=SpacySentenceTokenizer, content='Piraye is powerful.', position=(0, 19), sub_tokens=0)
 # Token(type=SpacySentenceTokenizer, content=' It supports Persian and English.', position=(19, 52), sub_tokens=0)
 ```
 ## ⚙️ Spacy Word Tokenizer Example
 
+<!-- requires-full -->
 ```python
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacyWordTokenizer
 
@@ -41,6 +44,8 @@ tokenizer = SpacyWordTokenizer()
 tokens = tokenizer.tokenize(text)
 for token in tokens:
     print(token)
+
+assert [(token.content, token.position) for token in tokens[-2:]] == [("toolkit", (29, 36)), (".", (36, 37))]
 
 # Token(type=SpacyWordTokenizer, content='Piraye', position=(0, 6), sub_tokens=0)
 # Token(type=SpacyWordTokenizer, content='is', position=(7, 9), sub_tokens=0)

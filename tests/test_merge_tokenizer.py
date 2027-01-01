@@ -17,9 +17,14 @@ def test_merge_sentence_and_url():
     pipeline = TokenizerPipeline([NltkSentenceTokenizer(), URLTokenizer()])
 
     assert pipeline("Visit https://example.com. This is a test.") == [
-        Token("Visit https://example.com.", "NltkSentenceTokenizer", (0, 26), [
-            Token("https://example.com.", "URLTokenizer", (6, 26), []),
-        ]),
+        Token(
+            "Visit https://example.com.",
+            "NltkSentenceTokenizer",
+            (0, 26),
+            [
+                Token("https://example.com.", "URLTokenizer", (6, 26), []),
+            ],
+        ),
         Token("This is a test.", "NltkSentenceTokenizer", (27, 42), []),
     ]
 
@@ -32,9 +37,13 @@ def test_merge_sentence_and_paragraph(sentence_class, second_start):
     pipeline = TokenizerPipeline([sentence_class(), ParagraphTokenizer()])
     text = "This is a sentence.\nThis is a paragraph."
 
-    second_children = [] if second_start == 19 else [
-        Token(text[second_start:], sentence_class.__name__, (second_start, 40), []),
-    ]
+    second_children = (
+        []
+        if second_start == 19
+        else [
+            Token(text[second_start:], sentence_class.__name__, (second_start, 40), []),
+        ]
+    )
     assert pipeline(text) == [
         Token(text[:19], "Paragraph", (0, 19), []),
         Token(text[19:], "Paragraph", (19, 40), second_children),
@@ -47,8 +56,13 @@ def test_both_stage_orders_preserve_all_words(reverse):
     pipeline = TokenizerPipeline(stages[::-1] if reverse else stages)
 
     assert pipeline("one two") == [
-        Token("one two", "NltkSentenceTokenizer", (0, 7), [
-            Token("one", "NltkWordTokenizer", (0, 3), []),
-            Token("two", "NltkWordTokenizer", (4, 7), []),
-        ]),
+        Token(
+            "one two",
+            "NltkSentenceTokenizer",
+            (0, 7),
+            [
+                Token("one", "NltkWordTokenizer", (0, 3), []),
+                Token("two", "NltkWordTokenizer", (4, 7), []),
+            ],
+        ),
     ]

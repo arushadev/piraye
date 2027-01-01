@@ -15,26 +15,53 @@ concurrency:
 
 jobs:
   test:
-    name: Python ${{ matrix.python }}
+    name: Python ${{ matrix.python }} (${{ matrix.profile }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        profile: [core, full]
+        exclude:
+          # The locked Lingua version has no CPython 3.14 wheel.
+          - python: "3.14"
+            profile: full
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
-      - run: uv sync --locked --all-extras --dev
-      - name: Unit tests
-        run: uv run --locked pytest tests
+      - name: Install full test environment
+        if: matrix.profile == 'full'
+        run: uv sync --locked --all-extras --dev --group lint
+      - name: Run tests and enforce 90% coverage
+        if: matrix.profile == 'full'
+        run: uv run --locked --no-sync pytest --cov --cov-report=term-missing tests
+      - name: Check types
+        if: matrix.profile == 'full' && matrix.python == '3.12'
+        run: uv run --locked --no-sync mypy
       - name: Build distributions
-        run: uv build
-      - name: Smoke-test wheel and source distribution
+        run: uv build --python "${{ matrix.python }}"
+      - name: Verify offline imports and examples from installed distributions
+        env:
+          TEST_PYTHON: ${{ matrix.python }}
+          TEST_PROFILE: ${{ matrix.profile }}
         run: |
+          options=()
+          if [[ "$TEST_PROFILE" == full ]]; then
+            options+=(--extra full)
+          fi
+          uv export --locked --no-default-groups --no-emit-project "${options[@]}" \
+            --output-file "$RUNNER_TEMP/piraye-requirements.txt"
           cd "$RUNNER_TEMP"
           for artifact in "$GITHUB_WORKSPACE"/dist/*.whl "$GITHUB_WORKSPACE"/dist/*.tar.gz; do
-            uv run --isolated --no-project --python "${{ matrix.python }}" --with "$artifact" "$GITHUB_WORKSPACE/tests/smoke_test.py"
+            environment="$(mktemp -d "$RUNNER_TEMP/piraye-artifact.XXXXXX")"
+            uv venv --python "$TEST_PYTHON" "$environment"
+            python="$environment/bin/python"
+            uv pip sync --python "$python" "$RUNNER_TEMP/piraye-requirements.txt"
+            uv pip install --python "$python" --no-deps "$artifact"
+            "$python" "$GITHUB_WORKSPACE/tests/smoke_test.py"
+            "$python" "$GITHUB_WORKSPACE/tests/check_offline.py" "$TEST_PROFILE"
+            "$python" "$GITHUB_WORKSPACE/tests/check_doc_examples.py" "$TEST_PROFILE"
           done

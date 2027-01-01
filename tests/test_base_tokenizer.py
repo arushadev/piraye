@@ -18,10 +18,15 @@ def test_merge_nested_tokens():
     pipeline = TokenizerPipeline([RegexTokenizer(r"one|two"), RegexTokenizer("one two")])
 
     assert pipeline("one two") == [
-        Token("one two", "RegexTokenizer", (0, 7), [
-            Token("one", "RegexTokenizer", (0, 3), []),
-            Token("two", "RegexTokenizer", (4, 7), []),
-        ]),
+        Token(
+            "one two",
+            "RegexTokenizer",
+            (0, 7),
+            [
+                Token("one", "RegexTokenizer", (0, 3), []),
+                Token("two", "RegexTokenizer", (4, 7), []),
+            ],
+        ),
     ]
 
 

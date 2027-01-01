@@ -17,7 +17,7 @@ class NormalizationState:
         self._text_length = 0
         self._original_position = 0
         self._previous: CharConfig | None = None
-        self._pending: tuple[CharConfig, int] | None = None
+        self._pending: tuple[CharConfig, int, int] | None = None
 
     def _add_shift(self, position: int, shift: int) -> None:
         if shift:
@@ -42,7 +42,7 @@ class NormalizationState:
             self._text_length += length
             self._original_position += length
 
-    def add_char(self, char: str, original_pos: int | None, is_punctuation: bool = False) -> None:
+    def add_char(self, char: str, original_pos: int | None, is_punctuation: bool | None = False) -> None:
         """Append text with a source anchor, or with the current boundary for an insertion."""
         if original_pos is not None:
             self._seek_original(original_pos)
@@ -61,9 +61,10 @@ class NormalizationState:
             self._previous = CharConfig(current.char, space_priority=current.space_priority)
             return
 
-        if current.is_space:
-            if self._pending is None or current.space_priority < self._pending[0].space_priority:
-                self._pending = (current, original_pos)
+        priority = current.space_priority
+        if priority is not None:
+            if self._pending is None or priority < self._pending[2]:
+                self._pending = (current, original_pos, priority)
             return
 
         previous = self._previous
@@ -88,7 +89,7 @@ class NormalizationState:
     def _flush_pending(self, space_before: bool | None = None) -> None:
         if self._pending is None:
             return
-        pending, original_pos = self._pending
+        pending, original_pos, _ = self._pending
         self._pending = None
         after_previous = self._previous.space_after if self._previous is not None else None
         if pending.char and (pending.char in ("\n", "\r") or (space_before is not False and after_previous is not False)):

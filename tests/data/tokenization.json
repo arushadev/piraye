@@ -1,0 +1,32 @@
+[
+  {
+    "id": "embedded-url",
+    "text": "نشانی https://example.org/path?x=۱۴۰۳ برای شما",
+    "tokenizer": "URLTokenizer",
+    "tokens": [["https://example.org/path?x=۱۴۰۳", [6, 37]]]
+  },
+  {
+    "id": "embedded-email",
+    "text": "ایمیل من test@example.com است.",
+    "tokenizer": "EmailTokenizer",
+    "tokens": [["test@example.com", [9, 25]]]
+  },
+  {
+    "id": "grouped-digits",
+    "text": "قیمت ۱,۲۵۰ تومان است.",
+    "tokenizer": "NltkWordTokenizer",
+    "tokens": [["قیمت", [0, 4]], ["۱,۲۵۰", [5, 10]], ["تومان", [11, 16]], ["است", [17, 20]], [".", [20, 21]]]
+  },
+  {
+    "id": "emoji-spans",
+    "text": "سلام 👩‍💻! Hello.",
+    "tokenizer": "SpacyWordTokenizer",
+    "tokens": [["سلام", [0, 4]], ["👩", [5, 6]], ["‍", [6, 7]], ["💻", [7, 8]], ["!", [8, 9]], ["Hello", [10, 15]], [".", [15, 16]]]
+  },
+  {
+    "id": "paragraph-separators",
+    "text": "a\n\nب\n  ",
+    "tokenizer": "Paragraph",
+    "tokens": [["a", [0, 1]], ["\n\nب", [1, 4]], ["\n  ", [4, 7]]]
+  }
+]

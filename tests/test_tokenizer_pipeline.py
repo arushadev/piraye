@@ -54,9 +54,14 @@ def test_chain_paragraph_and_url_tokenizer():
 
     assert pipeline(text) == [
         Token("Paragraph 1.", "Paragraph", (0, 12), []),
-        Token("\nhttps://example.com", "Paragraph", (12, 32), [
-            Token("https://example.com", "URLTokenizer", (13, 32), []),
-        ]),
+        Token(
+            "\nhttps://example.com",
+            "Paragraph",
+            (12, 32),
+            [
+                Token("https://example.com", "URLTokenizer", (13, 32), []),
+            ],
+        ),
         Token("\nParagraph 2.", "Paragraph", (32, 45), []),
     ]
 
@@ -73,12 +78,22 @@ def test_chain_url_and_email_tokenizer():
 @pytest.fixture
 def sentence_tokens():
     return [
-        Token("Email a@b.com.", "NltkSentenceTokenizer", (0, 14), [
-            Token("a@b.com", "EmailTokenizer", (6, 13), []),
-        ]),
-        Token("Visit https://b.com!", "NltkSentenceTokenizer", (15, 35), [
-            Token("https://b.com!", "URLTokenizer", (21, 35), []),
-        ]),
+        Token(
+            "Email a@b.com.",
+            "NltkSentenceTokenizer",
+            (0, 14),
+            [
+                Token("a@b.com", "EmailTokenizer", (6, 13), []),
+            ],
+        ),
+        Token(
+            "Visit https://b.com!",
+            "NltkSentenceTokenizer",
+            (15, 35),
+            [
+                Token("https://b.com!", "URLTokenizer", (21, 35), []),
+            ],
+        ),
     ]
 
 
@@ -97,16 +112,26 @@ def test_predefined_word_tokenizer_pipeline():
 
     assert tokens == [
         Token("Email", "NltkWordTokenizer", (0, 5), []),
-        Token("a@b.com", "EmailTokenizer", (6, 13), [
-            Token("a", "NltkWordTokenizer", (6, 7), []),
-            Token("@", "NltkWordTokenizer", (7, 8), []),
-        ]),
+        Token(
+            "a@b.com",
+            "EmailTokenizer",
+            (6, 13),
+            [
+                Token("a", "NltkWordTokenizer", (6, 7), []),
+                Token("@", "NltkWordTokenizer", (7, 8), []),
+            ],
+        ),
         Token("b.com.", "NltkWordTokenizer", (8, 14), []),
         Token("Visit", "NltkWordTokenizer", (15, 20), []),
-        Token("https://b.com!", "URLTokenizer", (21, 35), [
-            Token("https", "NltkWordTokenizer", (21, 26), []),
-            Token(":", "NltkWordTokenizer", (26, 27), []),
-            Token("//b.com", "NltkWordTokenizer", (27, 34), []),
-            Token("!", "NltkWordTokenizer", (34, 35), []),
-        ]),
+        Token(
+            "https://b.com!",
+            "URLTokenizer",
+            (21, 35),
+            [
+                Token("https", "NltkWordTokenizer", (21, 26), []),
+                Token(":", "NltkWordTokenizer", (26, 27), []),
+                Token("//b.com", "NltkWordTokenizer", (27, 34), []),
+                Token("!", "NltkWordTokenizer", (34, 35), []),
+            ],
+        ),
     ]

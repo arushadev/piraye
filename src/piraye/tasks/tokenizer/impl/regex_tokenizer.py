@@ -1,4 +1,5 @@
 """Base regex tokenizer class."""
+
 import re
 from typing import List
 
@@ -50,7 +51,7 @@ class RegexTokenizer(Tokenizer):
                 content=text[source_start:source_end] if self._source_preserving else match.group(),
                 position=(source_start, source_end),
                 type=self.__class__.__name__,
-                sub_tokens=[]
+                sub_tokens=[],
             )
             tokens.append(token)
 

@@ -33,9 +33,11 @@ def main() -> None:
         operation = NormalizerBuilder().alphabet_fa().digit_fa().punctuation_fa().tokenizing().build
     elif args.case == "multilingual":
         from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import MultiLingualNormalizerBuilder
+
         operation = MultiLingualNormalizerBuilder().build
     else:
         from lingua import Language, LanguageDetectorBuilder
+
         def operation():
             return LanguageDetectorBuilder.from_languages(Language.PERSIAN, Language.ARABIC, Language.ENGLISH).build()
 
@@ -51,7 +53,8 @@ def main() -> None:
     )
     if args.case == "detector":
         first_detect, warm_detect, _ = measure(
-            lambda: result.detect_language_of("Hello, سلام! مرحبا."), repeats=9,
+            lambda: result.detect_language_of("Hello, سلام! مرحبا."),
+            repeats=9,
         )
         print(
             f"detection: first {first_detect * 1000:.3f} ms, warm {warm_detect * 1000:.3f} ms, "

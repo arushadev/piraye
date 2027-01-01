@@ -24,6 +24,4 @@ from piraye.tasks.tokenizer.token import Token
     ids=["empty", "single", "newline", "repeated-newline", "only-newlines", "leading-and-trailing-space"],
 )
 def test_paragraph_delimiters(text, expected):
-    assert ParagraphTokenizer().tokenize(text) == [
-        Token(content, "Paragraph", position, []) for content, position in expected
-    ]
+    assert ParagraphTokenizer().tokenize(text) == [Token(content, "Paragraph", position, []) for content, position in expected]
