@@ -1,38 +1,287 @@
-# This workflow will upload a Python Package using Twine when a release is created
-# For more information see: https://help.github.com/en/actions/language-and-framework-guides/using-python-with-github-actions#publishing-to-package-registries
-
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-name: Upload Python Package
+name: Release
 
 on:
-  release:
-    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview release notes and version
+        type: boolean
+        default: true
+      version:
+        description: Explicit X.Y.Z version (blank calculates the bump)
+        type: string
+      channel:
+        description: Release channel
+        type: choice
+        options: [stable, alpha, beta, rc]
+        default: stable
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: piraye-release
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  prepare:
+    name: Preview and verify distributions
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find distributions from a previous attempt
+        id: retry
+        if: ${{ !inputs.dry_run && github.run_attempt != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=verified-release" \
+            --jq '"exists=\(any(.artifacts[]; .expired | not))"' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.retry.outputs.exists == 'true'
+        with:
+          name: verified-release
+          path: release
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - uses: astral-sh/setup-uv@v7
+        if: steps.retry.outputs.exists != 'true'
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install git-cliff
+        if: steps.retry.outputs.exists != 'true'
+        run: |
+          UV_TOOL_BIN_DIR="$RUNNER_TEMP/piraye-tools" uv tool install git-cliff==2.14.2
+          echo "$RUNNER_TEMP/piraye-tools" >> "$GITHUB_PATH"
+      - name: Generate preview
+        if: steps.retry.outputs.exists != 'true'
+        env:
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          mkdir -p release
+          stable_version='(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)'
+          base=$(git tag --merged HEAD --sort=-version:refname |
+            awk -v pattern="^$stable_version$" '$0 ~ pattern && !found { print; found = 1 }')
+          if [[ -z "$base" ]]; then
+            echo "::error::Fetch the full history and stable tags, including the 1.1.1 baseline."
+            exit 1
+          fi
+
+          cliff=(git-cliff --config cliff.toml --offline --no-exec)
+          commits=$("${cliff[@]}" --context --tag-pattern "^${base//./\\.}$" "$base..HEAD")
+          jq -e 'length == 1 and (.[0].commits | type == "array")' <<< "$commits" >/dev/null
+          notes_placeholder='<!-- Add handwritten release notes below this line. -->'
+          handwritten=$(jq -Rrs --arg placeholder "$notes_placeholder" \
+            'ltrimstr($placeholder + "\n") | gsub("^\\s+|\\s+$"; "")' UNRELEASED.md)
+
+          if [[ -z "$VERSION" ]]; then
+            if jq -e '.[0].commits | length == 0' <<< "$commits" >/dev/null; then
+              if [[ -n "$handwritten" ]]; then
+                echo "::error::Handwritten notes alone require an explicit X.Y.Z version."
+                exit 1
+              fi
+              echo "No release-worthy commits. Skipping release." >> "$GITHUB_STEP_SUMMARY"
+              echo null > release/plan.json
+              exit 0
+            fi
+            IFS=. read -r major minor patch <<< "$base"
+            if jq -e '.[0].commits | any(.group == "💥 Breaking Changes" or
+              .group == "✨ Features" or .group == "⚠️ Deprecations")' <<< "$commits" >/dev/null; then
+              VERSION="$major.$(expr "$minor" + 1).0"
+            else
+              VERSION="$major.$minor.$(expr "$patch" + 1)"
+            fi
+          fi
+          if [[ ! "$VERSION" =~ ^${stable_version}$ || "$VERSION" == "$base" ||
+            "$(printf '%s\n' "$base" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]]; then
+            echo "::error::Choose a stable X.Y.Z version greater than $base."
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/$VERSION"; then
+            echo "::error::Stable tag $VERSION already exists."
+            exit 1
+          fi
+
+          tag="$VERSION"
+          prerelease=false
+          if [[ "$CHANNEL" != stable ]]; then
+            prerelease=true
+            prefix="$VERSION-$CHANNEL."
+            latest=$(git tag --list "$prefix*" --sort=-version:refname |
+              awk -v prefix="$prefix" 'substr($0, length(prefix) + 1) ~ /^[1-9][0-9]*$/ && !found {
+                print substr($0, length(prefix) + 1); found = 1
+              }')
+            tag="$prefix$(expr "${latest:-0}" + 1)"
+          fi
+
+          context=$(mktemp)
+          trap 'rm -f -- "$context"' EXIT
+          jq --arg tag "$tag" --argjson timestamp "$(date +%s)" \
+            '.[0] |= (.version = $tag | .timestamp = $timestamp)' <<< "$commits" > "$context"
+          "${cliff[@]}" --from-context "$context" |
+            jq -eRrs --arg handwritten "$handwritten" '
+              def trimmed: gsub("^\\s+|\\s+$"; "");
+              trimmed | capture("(?<heading>[^\n]+)\n(?<body>[\\s\\S]*)")
+              | [.heading, $handwritten, (.body | trimmed)]
+              | map(select(length > 0)) | join("\n\n")
+            ' > release/notes.md
+          cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$prerelease" == false ]]; then
+            existing=$(sed '1{/^# Changelog$/d;}' CHANGELOG.md | jq -Rrs 'gsub("^\\s+|\\s+$"; "")')
+            {
+              printf '# Changelog\n\n'
+              cat release/notes.md
+              if [[ -n "$existing" ]]; then printf '\n%s\n' "$existing"; fi
+            } > release/CHANGELOG.md
+            printf '%s\n' "$notes_placeholder" > release/UNRELEASED.md
+          fi
+
+          jq -n --arg tag "$tag" --arg head "$(git rev-parse HEAD)" --argjson prerelease "$prerelease" \
+            '{tag: $tag, head: $head, prerelease: $prerelease}' > release/plan.json
+      - name: Read release plan
+        id: plan
+        run: |
+          if [[ "$(jq -r type release/plan.json)" == null ]]; then exit 0; fi
+          jq -r '"tag=\(.tag)", "prerelease=\(.prerelease)"' release/plan.json >> "$GITHUB_OUTPUT"
+      - name: Build and smoke-test the distributions
+        if: ${{ !inputs.dry_run && steps.plan.outputs.tag != '' && steps.retry.outputs.exists != 'true' }}
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+        run: |
+          if [[ "$PRERELEASE" == false ]]; then
+            cp release/CHANGELOG.md release/UNRELEASED.md .
+          fi
+          uv version --frozen "$TAG"
+          uv build --out-dir release/dist
+          uv run --isolated --no-project --with pytest --with release/dist/*.whl tests/smoke_test.py
+          uv run --isolated --no-project --with pytest --with release/dist/*.tar.gz tests/smoke_test.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.dry_run && steps.plan.outputs.tag != '' && steps.retry.outputs.exists != 'true' }}
+        with:
+          name: verified-release
+          path: release/
+          if-no-files-found: error
+
+  github-release:
+    name: Tag and create GitHub Release
+    needs: prepare
+    if: ${{ !inputs.dry_run && needs.prepare.outputs.tag != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: release
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - name: Record release in Git
+        run: |
+          tag=$(jq -er .tag release/plan.json)
+          head=$(jq -er .head release/plan.json)
+          prerelease=$(jq -r .prerelease release/plan.json)
+          ref="refs/tags/$tag"
+          marker="Piraye release $tag (GitHub Actions run $GITHUB_RUN_ID)"
+          if [[ "$(git rev-parse HEAD)" != "$head" ]]; then
+            echo "::error::The release plan was generated for a different commit."
+            exit 1
+          fi
+
+          git fetch --tags origin main:refs/remotes/origin/main
+          if git show-ref --verify --quiet "$ref"; then
+            target=$(git rev-parse "$ref^{commit}")
+            annotation=$(git for-each-ref --format='%(objecttype) %(contents:subject)' "$ref")
+            parent="$target"
+            if [[ "$prerelease" == false ]]; then
+              parent=$(git rev-parse "$target^")
+            fi
+            if [[ "$annotation" != "tag $marker" || "$parent" != "$head" ]] ||
+              ! git merge-base --is-ancestor "$target" origin/main; then
+              echo "::error::Tag $tag belongs to a different release attempt."
+              exit 1
+            fi
+            if [[ "$prerelease" == false ]]; then
+              for file in CHANGELOG.md UNRELEASED.md; do
+                if ! git show "$target:$file" | cmp -s - "release/$file"; then
+                  echo "::error::Tag $tag contains different release notes."
+                  exit 1
+                fi
+              done
+            fi
+            exit 0
+          fi
+
+          if [[ "$(git rev-parse origin/main)" != "$head" ]]; then
+            echo "::error::main advanced since this release was planned. Start a new release run."
+            exit 1
+          fi
+          refs=("$ref")
+          if [[ "$prerelease" == false ]]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            cp release/CHANGELOG.md release/UNRELEASED.md .
+            git add -- CHANGELOG.md UNRELEASED.md
+            git commit -m "chore(release): $tag"
+            refs+=("HEAD:refs/heads/main")
+          fi
+          git tag -a "$tag" -m "$marker"
+          git push --atomic origin "${refs[@]}"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          if existing=$(gh release view "$TAG" --json isDraft,isPrerelease 2>/dev/null); then
+            jq -e --argjson prerelease "$PRERELEASE" \
+              '.isDraft == false and .isPrerelease == $prerelease' <<< "$existing" >/dev/null
+            exit 0
+          fi
+          args=()
+          if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease --latest=false); fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release/notes.md "${args[@]}"
+
+  pypi:
+    name: Publish to PyPI
+    needs: github-release
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
+      actions: read
     steps:
-      - uses: actions/checkout@v6
-      - name: Install uv and set the Python version 3.11
-        uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v4
         with:
-          python-version: 3.11
-      - name: Install dependencies
-        run: uv sync --locked --all-extras --dev
-      - name: Set Version
-        run: uv version $(git describe --tags --abbrev=0)
-      - name: Build package
-        run: uv build
-      - name: Smoke test (wheel)
-        run: uv run --isolated --no-project  --with pytest --with dist/*.whl tests/smoke_test.py
-      - name: Smoke test (source distribution)
-        run: uv run --isolated --no-project  --with pytest --with dist/*.tar.gz tests/smoke_test.py
-      - name: Publish package
-        run: uv publish
+          name: verified-release
+          path: release
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ release/dist/*

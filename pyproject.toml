@@ -52,8 +52,18 @@ piraye = ["**/*.json"]
 
 [dependency-groups]
 dev = [
-    "pytest", "tqdm", "pylint", "flake8", "spacy", "lingua-language-detector"
+    "pytest", "tqdm", "spacy", "lingua-language-detector"
 ]
+lint = ["ruff"]
+
+[tool.ruff]
+line-length = 127
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "PLE", "PLW0120", "PLW0602"]
+
+[tool.ruff.lint.per-file-ignores]
+"piraye/__init__.py" = ["F401"]  # Public package re-exports.
 
 [project.optional-dependencies]
 full = ["lingua-language-detector", "spacy"]
