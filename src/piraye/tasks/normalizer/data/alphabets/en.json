@@ -3427,14 +3427,6 @@
                 "name": "LATIN SMALL LETTER S WITH OBLIQUE STROKE"
             },
             {
-                "char": "ꬷ",
-                "name": "LATIN SMALL LETTER L WITH INVERTED LAZY S"
-            },
-            {
-                "char": "ꭝ",
-                "name": "MODIFIER LETTER SMALL L WITH INVERTED LAZY S"
-            },
-            {
                 "char": "ꮝ",
                 "name": "CHEROKEE SMALL LETTER S"
             }
@@ -5548,10 +5540,6 @@
                 "name": "LATIN CAPITAL LETTER L WITH STROKE"
             },
             {
-                "char": "ǈ",
-                "name": "LATIN CAPITAL LETTER L WITH SMALL LETTER J"
-            },
-            {
                 "char": "Ƚ",
                 "name": "LATIN CAPITAL LETTER L WITH BAR"
             },
@@ -5708,10 +5696,6 @@
             {
                 "char": "Ɲ",
                 "name": "LATIN CAPITAL LETTER N WITH LEFT HOOK"
-            },
-            {
-                "char": "ǋ",
-                "name": "LATIN CAPITAL LETTER N WITH SMALL LETTER J"
             },
             {
                 "char": "Ǹ",
@@ -6796,14 +6780,6 @@
             {
                 "char": "Ƶ",
                 "name": "LATIN CAPITAL LETTER Z WITH STROKE"
-            },
-            {
-                "char": "ǅ",
-                "name": "LATIN CAPITAL LETTER D WITH SMALL LETTER Z WITH CARON"
-            },
-            {
-                "char": "ǲ",
-                "name": "LATIN CAPITAL LETTER D WITH SMALL LETTER Z"
             },
             {
                 "char": "Ȥ",

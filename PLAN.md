@@ -457,11 +457,11 @@ def assert_normalization_result(normalizer, text):
 
 ### M4.1 · Measure and improve mapping and detector setup
 
-- [ ] Record cold import, first and repeated construction, file reads, throughput and peak memory before optimizing. Include short queries, 10 KB and 1 MB documents, mixed languages and increasing token counts.
-- [ ] Keep `MappingDict` as the public entry point. Use `importlib.resources` in an internal loader, sort JSON resources, ignore unrelated files, validate schema and short-circuit empty configurations.
-- [ ] Resolve collisions in caller configuration order, with the first configured rule winning. Test reversed order and report conflicting definitions within a rule. Compare against current outputs before shipping.
-- [ ] Cache parsed definitions and compiled mappings by ordered configuration tuple. Prevent callers from mutating shared values. Avoid loading unused mappings in pipelines.
-- [ ] Measure detector construction. Cache by language tuple only after verifying safe reuse across instances and concurrent calls. Compare memory and warm startup before retaining the cache.
+- [x] Record cold import, first and repeated construction, file reads, throughput and peak memory before optimizing. Include short queries, 10 KB and 1 MB documents, mixed languages and increasing token counts.
+- [x] Keep `MappingDict` as the public entry point. Use `importlib.resources` in an internal loader, sort JSON resources, ignore unrelated files, validate schema and short-circuit empty configurations.
+- [x] Resolve collisions in caller configuration order, with the first configured rule winning. Test reversed order and report conflicting definitions within a rule. Compare against current outputs before shipping.
+- [x] Cache parsed definitions and compiled mappings by ordered configuration tuple. Prevent callers from mutating shared values. Avoid loading unused mappings in pipelines.
+- [x] Measure detector construction. Cache by language tuple only after verifying safe reuse across instances and concurrent calls. Compare memory and warm startup before retaining the cache.
 
 #### Mapping lifecycle
 
@@ -481,8 +481,8 @@ Replace the impossible `if configs and len(configs) == 0` guard with `if not con
 
 ### M4.2 · Optimize text processing
 
-- [ ] Benchmark buffered string assembly and precomputed translation tables against the baseline. Keep optimizations that improve measured workloads while preserving text, shifts and token trees.
-- [ ] Optimize both `CharacterNormalizer` and `MultiLingualNormalizer`. In word, sentence and mixed modes, buffer normalized segments and gaps through the shared state and join once. Benchmark many short segments as well as long passages. Compare boundary spacing, shifts and punctuation positions with the M3 fixtures before retaining the change.
+- [x] Benchmark buffered string assembly and precomputed translation tables against the baseline. Keep optimizations that improve measured workloads while preserving text, shifts and token trees.
+- [x] Optimize both `CharacterNormalizer` and `MultiLingualNormalizer`. In word, sentence and mixed modes, buffer normalized segments and gaps through the shared state and join once. Benchmark many short segments as well as long passages. Compare boundary spacing, shifts and punctuation positions with the M3 fixtures before retaining the change.
 
 For `NormalizationState`, track the output length separately while collecting transformed fragments. Join once during finalization.
 
@@ -523,6 +523,15 @@ benchmarks/
 Use the same inputs, Python version and machine for both runs. Report cold and warm results separately for short queries, 10 KB and 1 MB documents.
 
 **Acceptance criteria** — Reversing conflicting rules produces the documented winner. Cached values remain isolated across callers. Benchmark results document performance and memory changes against the baseline.
+
+### M4 verification
+
+- The [benchmark results](benchmarks/README.md#m4-comparison) compare the M3 baseline with M4 on the same CPython 3.12.16 interpreter. They include cold and warm startup, file reads, throughput, peak RSS, and increasing merge counts for the short, 10 KiB, and 1 MiB workloads.
+- All 14 packaged single-rule mappings match the baseline. Fourteen of 182 ordered rule pairs changed to follow caller order. Tests verify reversed precedence, schema errors, same-rule conflicts, immutable values, and independent returned dictionaries.
+- In the startup comparison, initial multilingual construction went from 88 mapping JSON reads to eight. Repeated builds and empty configurations opened none. The pipeline leaves mapping setup to the stages that use it.
+- Shared Lingua detections matched fresh detectors on 84 calls across eight threads. The cache improved warm construction at about the same peak RSS. Concurrent normalizer tests also passed with the retained cache.
+- Output fingerprints matched for every paired normalization and tokenizer workload. The bounded output buffer reduced the peak of the dense 1 MiB character trial compared with the unbounded list. The stock translation table beat the mutable lookup path on the same 1 MiB cleaning input. An adjacent before/after run reduced warm normalization of the whitespace-heavy 1 MiB character input from 4.58 s to 2.16 s.
+- All 211 tests passed, including the M3 spacing and metadata fixtures. Locked Ruff and wheel and source distribution smoke tests passed. The resource loader was also verified directly from the zipped wheel.
 
 ## M5 · Testing and quality controls
 

@@ -2,10 +2,12 @@
 from collections.abc import Iterator
 from dataclasses import replace
 from enum import Enum
+from functools import lru_cache
+from threading import Lock
 from typing import Dict, List, Tuple
 
 # pylint: disable=import-error,no-name-in-module
-from lingua import Language, LanguageDetectorBuilder
+from lingua import Language, LanguageDetector, LanguageDetectorBuilder
 
 from ..base_normalizer import Normalizer
 from ..normalized_text import NormalizedText
@@ -22,6 +24,17 @@ _LANGUAGE_CODES = {
     Language.ARABIC: "ar",
     Language.ENGLISH: "en",
 }
+_DETECTOR_LOCK = Lock()
+
+
+@lru_cache(maxsize=8)
+def _build_detector(languages: tuple[Language, ...]) -> LanguageDetector:
+    return LanguageDetectorBuilder.from_languages(*languages).build()
+
+
+def _detector_for(languages: tuple[Language, ...]) -> LanguageDetector:
+    with _DETECTOR_LOCK:
+        return _build_detector(languages)
 
 
 class TokenizationLevel(Enum):
@@ -95,7 +108,7 @@ class MultiLingualNormalizer(Normalizer):
                 NltkWordTokenizer() if tokenization_level is TokenizationLevel.WORD_LEVEL else NltkSentenceTokenizer()
             )
         self.__tokenizer = tokenizer
-        self.__detector = LanguageDetectorBuilder.from_languages(*_LANGUAGE_CODES).build()
+        self.__detector = _detector_for(tuple(_LANGUAGE_CODES))
 
     def normalize(self, text: str) -> tuple[str, NormalizedText]:
         """

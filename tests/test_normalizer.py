@@ -86,7 +86,7 @@ def test_quotes(use_spacy, text, expected, positions):
         (
             ("alphabet_en", "alphabet_fa", "punctuation_en", "punctuation_fa"),
             "Hello, سلام! World؟",
-            "Hello، سلام! World؟",
+            "Hello, سلام! World؟",
             [5, 11, 18],
         ),
         (
@@ -208,3 +208,15 @@ def test_explicit_space_deletion_before_and_after_punctuation():
     assert result.text == "1,2"
     assert result.punc_positions == [1]
     assert result.calc_original_positions([0, 1, 2, 3]) == [0, 2, 4, 5]
+
+
+def test_buffer_chunk_boundary_preserves_shifts_and_punctuation():
+    prefix = "a" * 4095
+    text = prefix + "  ,b"
+    normalizer = NormalizerBuilder().punctuation_en().remove_extra_spaces().build()
+
+    normalized, result = normalizer.normalize(text)
+
+    assert normalized == result.text == prefix + ", b"
+    assert result.punc_positions == [4095]
+    assert result.calc_original_positions([4095, 4096, 4097, 4098]) == [4097, 4098, 4098, 4099]

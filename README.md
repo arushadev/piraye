@@ -246,6 +246,10 @@ print(f"Punctuation characters: {punc_chars}")
 
 ## ⚙️ Configurations
 
+When configured rules overlap, the first rule added to the builder wins for
+that source character. For example, `digit_fa().digit_en()` maps `4` to `۴`,
+and reversing the calls keeps `4`.
+
 Piraye provides various configurations for text normalization:
 
 |      Config      |     Function     |                     Description                     |

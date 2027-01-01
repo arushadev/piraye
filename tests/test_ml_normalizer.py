@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from lingua import Language
@@ -92,12 +93,29 @@ def install_detector(monkeypatch):
             detect_multiple_languages_of=detect_multiple_languages_of,
         )
         monkeypatch.setattr(
-            multilingual, "LanguageDetectorBuilder",
-            SimpleNamespace(from_languages=lambda *languages: SimpleNamespace(build=lambda: detector)),
+            multilingual, "_detector_for", lambda languages: detector,
         )
         return calls
 
     return install
+
+
+def test_detector_reuse_is_safe_for_concurrent_normalizers():
+    languages = (Language.PERSIAN, Language.ARABIC, Language.ENGLISH)
+    assert multilingual._detector_for(languages) is multilingual._detector_for(languages)
+    assert multilingual._detector_for(languages) is not multilingual._detector_for(languages[::-1])
+    texts = ["Hello! سلام دنیا! مرحبًا بالعالم.", "This is English.", "كيف حالك؟", " "]
+    word = MultiLingualNormalizerBuilder().word_level().build()
+    mixed = MultiLingualNormalizerBuilder().lingua_mode().build()
+    jobs = [(normalizer, text) for text in texts for normalizer in (word, mixed)]
+
+    def normalize(job):
+        normalizer, text = job
+        return normalizer.normalize(text)
+
+    expected = [normalize(job) for job in jobs]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert list(pool.map(normalize, jobs * 5)) == expected * 5
 
 
 @pytest.mark.parametrize("mode", ["word_level", "sentence_level", "lingua_mode"])

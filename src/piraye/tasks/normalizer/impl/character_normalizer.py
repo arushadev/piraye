@@ -1,6 +1,7 @@
 """Character-level text normalizer implementation."""
 from __future__ import annotations
 
+from functools import cached_property
 from typing import List, Tuple
 
 from ..base_normalizer import Normalizer
@@ -72,6 +73,12 @@ class CharacterNormalizer(Normalizer):
         return result.text, result
 
     def _append_characters(self, state: NormalizationState, text: str, original_start: int) -> None:
+        table = self._translation_table
+        if table is not None:
+            normalized = text.translate(table) if table else text
+            state.append_segment(NormalizedText(text=normalized), original_start, original_start + len(text))
+            return
+
         is_token_list = self.__tokenize(text)
         for index, char in enumerate(text):
             current = self.__mapping.get(char)
@@ -81,6 +88,18 @@ class CharacterNormalizer(Normalizer):
                 current = CharConfig(char, is_punctuation=current.is_punctuation)
 
             state.append_character(current, original_start + index, collapse_spaces=self.__remove_extra_spaces)
+
+    @cached_property
+    def _translation_table(self) -> dict[int, str] | None:
+        if self.__remove_extra_spaces or self.__tokenizer is not None:
+            return None
+
+        replacements = {}
+        for source, config in self.__mapping.items():
+            if len(source) != 1 or len(config.char) != 1 or config.is_space or config.is_punctuation or config.is_token:
+                return None
+            replacements[source] = config.char
+        return str.maketrans(replacements)
 
     def __tokenize(self, text: str) -> List[bool]:
         """

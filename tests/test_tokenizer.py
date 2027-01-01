@@ -147,6 +147,19 @@ def test_cleaned_content_can_have_a_different_length_than_its_source_span():
     assert tokenizer("§") == [Token("--", "RegexTokenizer", (0, 1), [])]
 
 
+def test_stock_translation_and_mutable_cleaning_mapping_preserve_offsets():
+    tokenizer = RegexTokenizer(r"\d+|[,]", source_preserving=True)
+    text = "۱۴۰۳،۱۴۰۳"
+    stock = tokenizer(text)
+
+    assert stock == tokenizer(text)
+    assert tokenizer._en_mapping["۴"].char == "4"
+    assert tokenizer(text) == stock
+
+    tokenizer._en_mapping["،"] = CharConfig("")
+    assert tokenizer(text) == [Token(text, "RegexTokenizer", (0, len(text)), [])]
+
+
 def test_regex_subclass_can_preserve_source_content():
     text = "https://example.com/۱۴۰۳"
 

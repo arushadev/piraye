@@ -1,10 +1,23 @@
 """Base class for all impl."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from functools import cache, cached_property
 from typing import List
 
 from .token import Token
 from ..normalizer.mappings import MappingDict
+
+
+_ENGLISH_CONFIGS = ("digit_en", "punc_en")
+
+
+@cache
+def _default_cleaning():
+    mapping = MappingDict.load_jsons(_ENGLISH_CONFIGS)
+    table = None
+    if all(len(config.char) == 1 for config in mapping.values()):
+        table = str.maketrans({char: config.char for char, config in mapping.items()})
+    return table, mapping
 
 
 @dataclass
@@ -30,10 +43,13 @@ class Tokenizer(ABC):
     Apply the same ordering to each list of child tokens.
     """
 
-    def __init__(self):
-        """Initialize the tokenizer with English mappings for normalization."""
-        self._en_mapping = MappingDict.load_jsons(["digit_en", "punc_en"])
-        self._space_mapping = MappingDict.load_jsons(["space_keep"])
+    @cached_property
+    def _en_mapping(self):
+        return MappingDict.load_jsons(_ENGLISH_CONFIGS)
+
+    @cached_property
+    def _space_mapping(self):
+        return MappingDict.load_jsons(("space_keep",))
 
     def _clean_text(self, text: str) -> str:
         """
@@ -51,10 +67,19 @@ class Tokenizer(ABC):
         if not clean:
             return _CleanedText(text)
 
+        # Explicit or subclass-provided mappings can change and may expand
+        # characters. Use the shared translation only for the stock rules.
+        if "_en_mapping" not in vars(self) and type(self)._en_mapping is Tokenizer._en_mapping:
+            table, mapping = _default_cleaning()
+            if table is not None:
+                return _CleanedText(text.translate(table))
+        else:
+            mapping = self._en_mapping
+
         fragments = []
         source_positions = None
         for index, char in enumerate(text):
-            config = self._en_mapping.get(char)
+            config = mapping.get(char)
             fragment = char if config is None else config.char
             fragments.append(fragment)
 

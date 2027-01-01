@@ -30,3 +30,8 @@
   across segments is collapsed once and the retained whitespace maps to its
   source character. The final normalized boundary maps to the original length,
   including when normalization deletes the whole input.
+- When multiple normalization rules map the same character, the first rule
+  configured on the builder wins. For example, `punctuation_en().punctuation_fa()`
+  keeps an ASCII comma. Configure Persian punctuation first to produce `،`.
+  Conflicting source definitions within a single rule now raise a descriptive
+  error. The packaged rules preserve their existing single-rule outputs.

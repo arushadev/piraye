@@ -1,12 +1,20 @@
 """Accumulate normalized text and its original positions across source segments."""
 
+from itertools import chain
+
 from ..char_config import CharConfig
 from ..normalized_text import NormalizedText
+
+
+_FRAGMENTS_PER_CHUNK = 4096
 
 
 class NormalizationState:
     def __init__(self):
         self._result = NormalizedText()
+        self._chunks: list[str] = []
+        self._fragments: list[str] = []
+        self._text_length = 0
         self._original_position = 0
         self._previous: CharConfig | None = None
         self._pending: tuple[CharConfig, int] | None = None
@@ -20,17 +28,27 @@ class NormalizationState:
                 shifts.append((position, shift))
 
     def _seek_original(self, position: int) -> None:
-        self._add_shift(len(self._result.text), position - self._original_position)
+        self._add_shift(self._text_length, position - self._original_position)
         self._original_position = position
+
+    def _append_text(self, text: str) -> None:
+        if text:
+            self._fragments.append(text)
+            # Bound the number of individual Unicode objects held for long documents.
+            if len(self._fragments) == _FRAGMENTS_PER_CHUNK:
+                self._chunks.append("".join(self._fragments))
+                self._fragments.clear()
+            length = len(text)
+            self._text_length += length
+            self._original_position += length
 
     def add_char(self, char: str, original_pos: int | None, is_punctuation: bool = False) -> None:
         """Append text with a source anchor, or with the current boundary for an insertion."""
         if original_pos is not None:
             self._seek_original(original_pos)
         if char and is_punctuation:
-            self._result.punc_positions.append(len(self._result.text))
-        self._result.text += char
-        self._original_position += len(char)
+            self._result.punc_positions.append(self._text_length)
+        self._append_text(char)
 
     def append_character(self, current: CharConfig, original_pos: int, *, collapse_spaces: bool) -> None:
         """Emit a mapped character, allowing spacing rules to span segment boundaries."""
@@ -85,14 +103,13 @@ class NormalizationState:
             return
 
         self._flush_pending()
-        offset = len(self._result.text)
+        offset = self._text_length
         self._seek_original(original_start)
         for position, shift in result.shifts:
             self._add_shift(offset + position, shift)
             self._original_position += shift
         self._result.punc_positions.extend(offset + position for position in result.punc_positions)
-        self._result.text += result.text
-        self._original_position += len(result.text)
+        self._append_text(result.text)
         self._seek_original(original_end)
         # A custom normalizer has already decided how to space its own output.
         self._previous = CharConfig(result.text[-1])
@@ -101,7 +118,8 @@ class NormalizationState:
         self._flush_pending()
         if text_length is not None:
             self._seek_original(text_length)
+        self._result.text = "".join(chain(self._chunks, self._fragments))
         return self._result
 
     def __str__(self):
-        return f"Actual: {self._original_position}\t Text: {len(self._result.text)}"
+        return f"Actual: {self._original_position}\t Text: {self._text_length}"

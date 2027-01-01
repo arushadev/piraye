@@ -1199,10 +1199,6 @@
                 "name": "ARABIC LETTER VE"
             },
             {
-                "char": "ﺆ",
-                "name": "ARABIC LETTER WAW WITH HAMZA ABOVE FINAL FORM"
-            },
-            {
                 "char": "ٶ",
                 "name": "ARABIC LETTER HIGH HAMZA WAW"
             },
@@ -1225,10 +1221,6 @@
             {
                 "char": "ﯞ",
                 "name": "ARABIC LETTER VE ISOLATED FORM"
-            },
-            {
-                "char": "ﺅ",
-                "name": "ARABIC LETTER WAW WITH HAMZA ABOVE ISOLATED FORM"
             },
             {
                 "char": "ﯗ",
