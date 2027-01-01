@@ -18,6 +18,7 @@ Work through M0–M7 in order. Verify each milestone’s acceptance criteria bef
 | M5 | Strengthen testing and quality controls | 🟠 P1 | 2–3 days |
 | M6 | Refine architecture and public APIs | 🟡 P2 | 2–3 days |
 | M7 | Documentation, packaging and release | 🟡 P2 | 1–2 days |
+| M8 | Dependency updates and tokenizer library evaluation | 🟢 P3 | Estimate separately |
 
 The original estimate of **13–20 developer days** covers M1–M7 only. Revisit it after M0. Each milestone includes its own regression tests. The snippets below illustrate target behavior and proposed implementations.
 
@@ -793,3 +794,21 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [release workflow](.github/wor
 - Preview the calculated version and notes with `dry_run` enabled. Verify both built distributions separately because the release preview skips the build and test steps. Use a release candidate for incompatible changes before stable publication.
 
 **Acceptance criteria** — Examples pass with the installed distributions. Both artifacts pass smoke tests. The release preview shows the intended version, compatibility notes and migration guidance.
+
+## M8 · Maintenance and tokenizer library evaluation
+
+**Goal** — Keep dependencies current and evaluate library replacements for the regex-based HTML and email tokenizers without breaking offline use or exact span tracking.
+
+### M8.1 · Update dependencies to latest versions
+
+- [ ] Check and update runtime (`nltk`), optional (`spacy`, `lingua-language-detector`), dev/lint (`pytest`, `ruff`, `tqdm`), and build (`setuptools`) dependencies to their latest compatible versions.
+- [ ] Refresh `uv.lock`, re-check Python 3.11–3.14 support (including `lingua-language-detector` wheel availability on Python 3.14), and review lockfile changes for unrelated churn.
+- [ ] Verify the updated lockfile with `ruff check .`, `pytest tests`, and wheel/sdist smoke tests.
+
+### M8.2 · Replace or harden regex-based HTML and email tokenizers
+
+- [ ] **HTML (`HTMLTokenizer`)**: Evaluate replacing `r'<(?:!--.*?--|[^>]+)>'` with Python's stdlib `html.parser.HTMLParser` (zero new dependencies; handles `>` inside quoted attributes, comments, and declarations when paired with a line-start offset table to emit exact `(start, end)` spans).
+- [ ] **Email (`EmailTokenizer`)**: Evaluate replacing the current regex with `linkify-it-py` (pure Python, offline, returns exact `(start, end)` spans from free text and handles trailing punctuation and IDN domains) or a two-stage candidate scan validated offline with `email-validator` (`check_deliverability=False`).
+- [ ] Preserve `0 <= start < end <= len(text)`, `source_preserving` behavior, and offline execution. Decide whether any third-party library belongs in core dependencies or an optional extra.
+
+**Acceptance criteria** — Dependencies are updated with passing lint, test, and smoke checks, and the HTML and email tokenizers have a documented library-versus-regex decision with regression tests covering exact source spans.
