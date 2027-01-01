@@ -20,3 +20,13 @@
 - Multilingual word and sentence normalization uses the text at the token's
   source offsets, including when the supplied tokenizer returns transformed
   content.
+- Whitespace cleanup applies the active punctuation rules on both sides of a
+  mark. For example, `Hello  ,World!` becomes `Hello, World!` and the normalized
+  punctuation indices `[5, 12]` map to the original indices `[7, 13]`. Cleanup
+  preserves line breaks around punctuation and leaves punctuation inside a
+  number such as `1,200` alone when tokenization is enabled.
+- Multilingual normalization returns punctuation positions and source offsets
+  across language segments. With whitespace cleanup enabled, a run split
+  across segments is collapsed once and the retained whitespace maps to its
+  source character. The final normalized boundary maps to the original length,
+  including when normalization deletes the whole input.

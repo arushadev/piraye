@@ -42,8 +42,10 @@ def run_smoke_test():
     )
     normalized, result = normalizer.normalize("Hello  ,World!")
 
-    assert normalized == result.text == "Hello , World!"  # M3.1 fixes the extra space before the comma.
-    assert result.punc_positions == [6, 13]
+    assert normalized == result.text == "Hello, World!"
+    assert result.punc_positions == [5, 12]
+    assert result.calc_original_positions([5, 12, len(normalized)]) == [7, 13, 14]
+    assert [result.calc_original_position(pos) for pos in (5, 12, len(normalized))] == [7, 13, 14]
     print(f"Smoke test passed for {package}")
 
 

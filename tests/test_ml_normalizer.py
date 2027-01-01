@@ -4,9 +4,11 @@ import pytest
 from lingua import Language
 
 from piraye import NormalizedText, NormalizerBuilder, Tokenizer
+from piraye.tasks.normalizer.char_config import CharConfig
 from piraye.tasks.normalizer.impl import multi_lingual_normalizer as multilingual
 from piraye.tasks.normalizer.impl.multi_lingual_normalizer import MultiLingualNormalizer, TokenizationLevel
 from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import MultiLingualNormalizerBuilder
+from piraye.tasks.normalizer.mappings import MappingDict
 from piraye.tasks.tokenizer.token import Token
 
 fa_normalizer = NormalizerBuilder().alphabet_fa().alphabet_en().digit_fa().punctuation_fa() \
@@ -134,7 +136,7 @@ def test_partial_overrides_keep_english_default(languages, install_detector):
 
     normalizer = MultiLingualNormalizerBuilder(configs).build()
 
-    assert normalizer.normalize("Year ۱۲.") == ("Year 12.", NormalizedText(text="Year 12."))
+    assert normalizer.normalize("Year ۱۲.") == ("Year 12.", NormalizedText(text="Year 12.", punc_positions=[7]))
     assert tuple(configs) == languages
 
 
@@ -255,3 +257,134 @@ def test_token_mode_normalizes_source_slice_not_transformed_token_content(mode, 
     assert getattr(builder, mode)().build().normalize("۱۲") == ("12", NormalizedText(text="12"))
     assert tokenizer.calls == ["۱۲"]
     assert calls == [("token", "۱۲")]
+
+
+@pytest.fixture(params=["word_level", "sentence_level", "lingua_mode"])
+def segmented_normalizer(request, install_detector):
+    def build(text, spans, configs=None):
+        tokens = [(text[start:end], language) for start, end, language in spans]
+        install_detector(tokens=tokens, segments=spans)
+        builder = getattr(MultiLingualNormalizerBuilder(configs), request.param)()
+        if request.param != "lingua_mode":
+            builder.set_tokenizer(RecordingTokenizer([(start, end) for start, end, _ in spans]))
+        return builder.build()
+
+    return build
+
+
+def test_segment_metadata_tracks_mixed_scripts_and_insertions(segmented_normalizer):
+    text = "سَلام  ,world!\u064e"
+    normalizer = segmented_normalizer(text, [(0, 5, Language.PERSIAN), (7, 13, Language.ENGLISH)])
+
+    normalized, result = normalizer.normalize(text)
+
+    assert normalized == result.text == "سلام, world!"
+    assert result.punc_positions == [4, 11]
+    positions = list(range(len(normalized) + 1))
+    expected = [0, 2, 3, 4, 7, 8, 8, 9, 10, 11, 12, 13, 15]
+    assert result.calc_original_positions(positions) == expected
+    assert [result.calc_original_position(pos) for pos in positions] == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected", "offsets"),
+    [
+        ("", "", [0]),
+        ("\u064e", "", [1]),
+        ("\u064e\u064e", "", [2]),
+        ("a  b", "a b", [0, 1, 3, 4]),
+        ("hello  world", "hello world", [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]),
+        ("a ,b", "a, b", [0, 2, 3, 3, 4]),
+    ],
+)
+def test_result_consistency_in_both_normalizers(segmented_normalizer, text, expected, offsets):
+    config = NormalizerBuilder().diacritic_delete().punctuation_en().space_normal().remove_extra_spaces().build()
+    split = 6 if text.startswith("hello") else 2
+    spans = [(0, split, Language.ENGLISH), (split, len(text), Language.ENGLISH)] if len(text) > split else []
+    multilang = segmented_normalizer(text, spans, configs={"fa": config, "en": config})
+
+    for normalizer in (config, multilang):
+        normalized, result = normalizer.normalize(text)
+        assert normalized == result.text == expected
+        assert all(0 <= pos < len(normalized) for pos in result.punc_positions)
+        positions = list(range(len(normalized) + 1))
+        assert result.calc_original_positions(positions) == offsets
+        assert [result.calc_original_position(pos) for pos in positions] == offsets
+        assert offsets[-1] == len(text)
+
+
+def test_multilingual_preserves_boundary_spaces_when_collapse_disabled(segmented_normalizer):
+    text = "hello  world"
+    config = NormalizerBuilder().build()
+    normalizer = segmented_normalizer(
+        text, [(0, 6, Language.ENGLISH), (6, len(text), Language.ENGLISH)], configs={"en": config},
+    )
+
+    assert normalizer.normalize(text) == (text, NormalizedText(text=text))
+
+
+def test_custom_segment_metadata_is_rebased_between_built_in_gaps(segmented_normalizer):
+    def punctuation_only(text):
+        assert text == "x!\u064e"
+        return "!", NormalizedText("!", [(0, 1), (1, 1)], [0])
+
+    def delete(text):
+        assert text == "z"
+        return "", NormalizedText("", [(0, 1)])
+
+    text = "A x!\u064ez؟b"
+    normalizer = segmented_normalizer(
+        text,
+        [(2, 5, Language.ENGLISH), (5, 6, Language.ARABIC)],
+        configs={"en": SimpleNamespace(normalize=punctuation_only), "ar": SimpleNamespace(normalize=delete)},
+    )
+
+    normalized, result = normalizer.normalize(text)
+
+    assert normalized == result.text == "A !؟ b"
+    assert result.punc_positions == [2, 3]
+    assert result.calc_original_positions(list(range(7))) == [0, 1, 3, 6, 7, 7, 8]
+
+
+def test_pending_space_survives_an_empty_custom_segment(segmented_normalizer):
+    text = "a x b"
+    config = NormalizerBuilder().remove_extra_spaces().build()
+    delete = SimpleNamespace(normalize=lambda text: ("", NormalizedText("", [(0, len(text))])))
+    normalizer = segmented_normalizer(
+        text,
+        [(0, 2, Language.ENGLISH), (2, 3, Language.ARABIC), (3, 5, Language.ENGLISH)],
+        configs={"en": config, "ar": delete},
+    )
+
+    normalized, result = normalizer.normalize(text)
+
+    assert normalized == result.text == "a b"
+    assert result.calc_original_positions([0, 1, 2, 3]) == [0, 1, 4, 5]
+
+
+def test_overlapping_segments_emit_each_source_character_once(segmented_normalizer):
+    text = "ab cd"
+    normalizer = segmented_normalizer(text, [(0, 3, Language.ENGLISH), (1, 5, Language.ENGLISH)])
+
+    assert normalizer.normalize(text) == (text, NormalizedText(text))
+
+
+def test_deleted_punctuation_has_no_output_position(segmented_normalizer, monkeypatch):
+    load_jsons = MappingDict.load_jsons
+
+    def mapping_with_deleted_punctuation(configs):
+        return {**load_jsons(configs), "!": CharConfig("", is_punctuation=True)}
+
+    monkeypatch.setattr(MappingDict, "load_jsons", mapping_with_deleted_punctuation)
+    config = NormalizerBuilder().space_normal().remove_extra_spaces().build()
+    text = "a! b"
+    multilang = segmented_normalizer(
+        text, [(0, 2, Language.ENGLISH), (2, 4, Language.ENGLISH)], configs={"en": config},
+    )
+
+    for normalizer in (config, multilang):
+        normalized, result = normalizer.normalize(text)
+        assert normalized == result.text == "a b"
+        assert result.punc_positions == []
+        assert result.calc_original_positions([0, 1, 2, 3]) == [0, 2, 3, 4]
+        assert [result.calc_original_position(index) for index in range(4)] == [0, 2, 3, 4]

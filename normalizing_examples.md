@@ -88,7 +88,7 @@ for pos in result.punc_positions:
 
 # Map positions from normalized to original
 if result.shifts:
-    original_pos = normalizer.calc_original_position(result.shifts, 5)
+    original_pos = result.calc_original_position(5)
     print(f"\nPosition 5 in normalized text was at position {original_pos} in original")
 ```
 

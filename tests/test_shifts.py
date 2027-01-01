@@ -1,4 +1,5 @@
-from piraye.tasks.normalizer.impl.character_normalizer import NormalizationState
+from piraye import NormalizedText
+from piraye.tasks.normalizer.impl.normalization_state import NormalizationState
 
 
 def test_shift1():
@@ -86,3 +87,16 @@ def test_shift7():
     state.add_char("", 1)
     state.add_char("BBBBB", 2)
     assert state.finalize(3).shifts == [(1, 1), (6, -4)]
+
+
+def test_append_segments_coalesces_terminal_and_leading_shifts():
+    state = NormalizationState()
+    state.add_char("a", 0)
+    state.append_segment(NormalizedText("!", [(0, 1), (1, 1)], [0]), original_start=1, original_end=4)
+    state.append_segment(NormalizedText("", [(0, 2)]), original_start=4, original_end=6)
+    state.append_segment(NormalizedText("?", [(0, 1)], [0]), original_start=6, original_end=8)
+
+    result = state.finalize(8)
+
+    assert result == NormalizedText("a!?", [(1, 1), (2, 4)], [1, 2])
+    assert result.calc_original_positions([0, 1, 2, 3]) == [0, 2, 7, 8]

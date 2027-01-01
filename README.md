@@ -193,15 +193,13 @@ for pos in result.punc_positions:
 
 ## 🔢 Position Mapping After Normalization
 
-When normalizing text, characters may be added, removed, or replaced. Piraye tracks these changes and provides utilities
-to map positions between normalized and original text.
-
-### Methods
-
-| Method                                       | Description                                                          |
-|----------------------------------------------|----------------------------------------------------------------------|
-| `calc_original_position(shifts, position)`   | Returns the original position for a single index in normalized text. |
-| `calc_original_positions(shifts, positions)` | Returns original positions for multiple indices (must be sorted).    |
+Both character and multilingual normalization return a `NormalizedText` result
+with methods for mapping normalized indices back to the source. Pass sorted
+indices to `result.calc_original_positions(positions)`, or use
+`result.calc_original_position(position)` for a single index. Retained
+whitespace maps to the source character that survived cleanup. An inserted
+space maps to the following character's source boundary, and the final
+normalized boundary maps to the original length.
 
 ### Example
 
@@ -214,22 +212,12 @@ normalizer = (NormalizerBuilder()
               .alphabet_en()
               .punctuation_en()
               .build())
-
-text = "Hello  ,  World  !"
+text = "Hello  ,World!"
 normalized_text, result = normalizer.normalize(text)
 
-# Access shifts from NormalizationResult
-shifts = result.shifts
-print(f"Shifts: {shifts}")
-
-# Map single position
-original_pos = normalizer.calc_original_position(shifts, 7)
-print(f"Position 7 in normalized text was at position {original_pos} in original")
-
-# Map multiple positions (must be sorted)
-positions = [3, 7, 12]
-original_positions = normalizer.calc_original_positions(shifts, positions)
-print(f"Positions {positions} map to {original_positions} in original text")
+assert normalized_text == "Hello, World!"
+assert result.punc_positions == [5, 12]
+assert result.calc_original_positions([5, 12, len(normalized_text)]) == [7, 13, 14]
 ```
 
 ### Working with Punctuation Positions

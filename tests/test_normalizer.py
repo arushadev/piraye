@@ -35,7 +35,7 @@ def test_add_space_after_comma():
 def test_space():
     text = "Hello  ,Piraye(   NLP Tool   )  .  \n   \n"
     norm = NormalizerBuilder().space_normal().remove_extra_spaces().alphabet_en().punctuation_en().build()
-    assert "Hello , Piraye (NLP Tool ) .\n" == norm.normalize(text)[0]
+    assert "Hello, Piraye (NLP Tool).\n" == norm.normalize(text)[0]
 
 
 def test_shift():
@@ -43,7 +43,8 @@ def test_shift():
     norm = NormalizerBuilder().space_normal().remove_extra_spaces().alphabet_en().punctuation_en().build()
     text2, result = norm.normalize(text)
     assert "0, 3 5\n. 9. x. y. z" == text2
-    assert result.shifts == [(3, -1), (5, 1), (7, 2), (9, -1), (12, -1), (15, -1), (18, -1)]
+    assert result.shifts == [(3, -1), (5, 1), (6, 2), (9, -1), (12, -1), (15, -1), (18, -1)]
+    assert result.calc_original_position(6) == 8
     assert result.calc_original_position(3) == 2
     assert result.calc_original_position(13) == 13
     assert result.calc_original_position(15) == 14
@@ -91,8 +92,8 @@ def test_quotes(use_spacy, text, expected, positions):
         (
             ("alphabet_en", "punctuation_en", "space_normal", "remove_extra_spaces"),
             "Hello  ,  World  !",
-            "Hello , World !",  # M3.1 fixes the retained spaces before punctuation.
-            [6, 14],
+            "Hello, World!",
+            [5, 12],
         ),
         (
             ("alphabet_en", "punctuation_en", "remove_extra_spaces"),
@@ -162,3 +163,48 @@ def test_build_does_not_add_implicit_space_mapping_to_builder(monkeypatch):
         ("digit_fa", "alphabet_fa", "space_delete"),
     ]
     assert first.normalize("a\u00a0\u00a0b")[0] == "a b"
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "expected", "positions", "source_positions"),
+    [
+        ("en", "Hello  ,World!", "Hello, World!", [5, 12], [7, 13]),
+        ("en", "Hello ,World", "Hello, World", [5], [6]),
+        ("en", "1,200", "1,200", [1], [1]),
+        ("en", "1 , 2", "1, 2", [1], [2]),
+        ("en", "( Tool )", "(Tool)", [0, 5], [0, 7]),
+        ("fa", "سلام ،دنیا", "سلام، دنیا", [4], [5]),
+        ("ar", "مرحبا ،بالعالم", "مرحبا، بالعالم", [5], [6]),
+        ("ar", "كيف حالك ؟", "كيف حالك؟", [8], [9]),
+        ("en", "a  \n ,b", "a\n, b", [2], [5]),
+    ],
+)
+def test_token_aware_punctuation_spacing(language, text, expected, positions, source_positions):
+    builder = NormalizerBuilder().space_normal().remove_extra_spaces().tokenizing()
+    normalizer = getattr(builder, f"punctuation_{language}")().build()
+
+    normalized, result = normalizer.normalize(text)
+
+    assert normalized == result.text == expected
+    assert result.punc_positions == positions
+    assert result.calc_original_positions([*positions, len(expected)]) == [*source_positions, len(text)]
+
+
+def test_retained_whitespace_keeps_its_source_index():
+    normalizer = NormalizerBuilder().diacritic_delete().space_normal().remove_extra_spaces().build()
+    text = "\u064ea\t \nb  c\u064e"
+
+    normalized, result = normalizer.normalize(text)
+
+    assert normalized == result.text == "a\nb c"
+    assert result.calc_original_positions(list(range(6))) == [1, 4, 5, 6, 8, 10]
+
+
+def test_explicit_space_deletion_before_and_after_punctuation():
+    normalizer = NormalizerBuilder().punctuation_en().space_delete().remove_extra_spaces().tokenizing().build()
+
+    result = normalizer.normalize("1 , 2")[1]
+
+    assert result.text == "1,2"
+    assert result.punc_positions == [1]
+    assert result.calc_original_positions([0, 1, 2, 3]) == [0, 2, 4, 5]

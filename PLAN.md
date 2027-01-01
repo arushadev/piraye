@@ -380,10 +380,10 @@ placed 2,000 to 32,000 disjoint children under one parent.
 
 ### M3.1 · Correct spacing and original positions
 
-- [ ] Extract `NormalizationState` into `normalizer/impl/`. Keep the existing single and batch position lookup APIs.
-- [ ] Use the current punctuation character's `space_before` rule when deciding whether to emit pending whitespace. Apply token-dependent rules consistently for insertion and removal. Cover `1,200`, `1 , 2`, `Hello ,World`, Persian commas, parentheses and newlines.
-- [ ] Track the source index of retained whitespace through collapsing and priority changes. Reserve synthetic positions for inserted characters. Test leading, internal and trailing deletions, insertions, punctuation offsets and the end boundary.
-- [ ] Update unit expectations and strengthen `tests/smoke_test.py` to require `Hello  ,World!` → `Hello, World!` with punctuation at indices 5 and 12.
+- [x] Extract `NormalizationState` into `normalizer/impl/`. Keep the existing single and batch position lookup APIs.
+- [x] Use the current punctuation character's `space_before` rule when deciding whether to emit pending whitespace. Apply token-dependent rules consistently for insertion and removal. Cover `1,200`, `1 , 2`, `Hello ,World`, Persian commas, parentheses and newlines.
+- [x] Track the source index of retained whitespace through collapsing and priority changes. Reserve synthetic positions for inserted characters. Test leading, internal and trailing deletions, insertions, punctuation offsets and the end boundary.
+- [x] Update unit expectations and strengthen `tests/smoke_test.py` to require `Hello  ,World!` → `Hello, World!` with punctuation at indices 5 and 12.
 
 The old check reads `last.space_before` from a pending space. Read the rule from the current character and apply it only when the rule is active. This sketch assumes `pending` carries the original whitespace index.
 
@@ -400,7 +400,7 @@ if pending is not None and not suppress_space:
 | `( Tool )` | `(Tool )` | `(Tool)` |
 | `سلام ،دنیا` | Unwanted preceding space | `سلام، دنیا` |
 
-- [ ] Test Arabic punctuation with Arabic punctuation mapping and whitespace cleanup enabled. Check the output and punctuation indices, then map each mark back to its original index.
+- [x] Test Arabic punctuation with Arabic punctuation mapping and whitespace cleanup enabled. Check the output and punctuation indices, then map each mark back to its original index.
 
 | Input | Expected output | Normalized index | Original index |
 |---|---|---:|---:|
@@ -413,9 +413,9 @@ For `Hello  ,World!`, verify that normalized punctuation indices `[5, 12]` map b
 
 Use the source slices from M2.1 and position tracking from M3.1. Keep the existing `tuple[str, NormalizedText]` result.
 
-- [ ] Add a shared segment append operation that tracks original and normalized offsets separately. Rebase local shifts and punctuation positions, including terminal shifts, without counting a boundary twice.
-- [ ] Process detected segments, untouched gaps, empty normalized segments and trailing text in source order. Carry pending whitespace across segments. With whitespace collapsing enabled, joining `"hello "` and `" world"` must yield `"hello world"`. Preserve intentional spacing when disabled.
-- [ ] In word, sentence and mixed modes, test exact offsets after diacritic deletion, inserted punctuation spacing and mixed scripts. Check hand-calculated original positions, including the final boundary, and agreement between batch and scalar lookup.
+- [x] Add a shared segment append operation that tracks original and normalized offsets separately. Rebase local shifts and punctuation positions, including terminal shifts, without counting a boundary twice.
+- [x] Process detected segments, untouched gaps, empty normalized segments and trailing text in source order. Carry pending whitespace across segments. With whitespace collapsing enabled, joining `"hello "` and `" world"` must yield `"hello world"`. Preserve intentional spacing when disabled.
+- [x] In word, sentence and mixed modes, test exact offsets after diacritic deletion, inserted punctuation spacing and mixed scripts. Check hand-calculated original positions, including the final boundary, and agreement between batch and scalar lookup.
 
 Replace the metadata-discarding `return result, NormalizedText(text=result)` with a shared accumulator. Feed it every source segment in order, including gaps.
 
@@ -429,7 +429,7 @@ state.append_segment(
 
 For `a  b` normalized to `a b` with the first space retained, the expected mapping for positions `[0, 1, 2, 3]` is `[0, 1, 3, 4]`. Split between the spaces to exercise the same mapping across a segment boundary.
 
-- [ ] Run the same result consistency checks for `CharacterNormalizer` and every `MultiLingualNormalizer` mode. Include empty input, fully deleted text, whitespace collapse and punctuation insertion or removal. When every character is deleted, normalized position zero must map to the original end.
+- [x] Run the same result consistency checks for `CharacterNormalizer` and every `MultiLingualNormalizer` mode. Include empty input, fully deleted text, whitespace collapse and punctuation insertion or removal. When every character is deleted, normalized position zero must map to the original end.
 
 ```python
 def assert_normalization_result(normalizer, text):
@@ -442,6 +442,14 @@ def assert_normalization_result(normalizer, text):
 **Acceptance criteria** — Spacing fixtures and hand-calculated position checks pass in all three modes. The final normalized boundary maps to the original end, and scalar and batch lookups agree.
 
 **Release A exit check** — Both reproduced failures have passing regressions. Core imports work offline. Installed distributions return the corrected text and positions. Review migration notes for changed outputs before release.
+
+### M3 verification
+
+- Regression cases reproduced 23 failures before the fix. The full suite now reports 190 passed on Python 3.12.16, and Ruff passes with the locked lint group.
+- Exact character-normalizer fixtures cover token-sensitive number formatting, English, Persian, and Arabic punctuation, parentheses, and newline priority. Retained whitespace maps to its source index. Inserted spaces map to the following source boundary.
+- The built-in multilingual normalizers share the pending whitespace state across segments. Custom normalizer results use `append_segment()` to rebase shifts and punctuation, including terminal and leading shifts at the same boundary. All three modes passed exact source-offset and punctuation checks across mixed scripts, collapsed and preserved whitespace, deleted segments, and the final boundary. Scalar and batch lookups agreed.
+- The wheel and source distribution passed separate smoke tests outside the checkout. Both also passed the multilingual spacing and offset checks in all three modes with the full locked dependencies installed and network calls blocked.
+- The default multilingual builder and sentence-first pipeline regressions passed. The migration notes in `UNRELEASED.md` describe the spacing and position changes.
 
 ## M4 · Configuration and performance optimization
 

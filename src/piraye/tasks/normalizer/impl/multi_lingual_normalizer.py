@@ -1,4 +1,6 @@
 """Multi-lingual text normalizer implementation."""
+from collections.abc import Iterator
+from dataclasses import replace
 from enum import Enum
 from typing import Dict, List, Tuple
 
@@ -10,6 +12,9 @@ from ..normalized_text import NormalizedText
 from ..normalizer_builder import NormalizerBuilder
 from ...tokenizer.base_tokenizer import Tokenizer
 from ...tokenizer.impl.nltk_tokenizer import NltkSentenceTokenizer, NltkWordTokenizer
+
+from .character_normalizer import CharacterNormalizer
+from .normalization_state import NormalizationState
 
 
 _LANGUAGE_CODES = {
@@ -104,88 +109,53 @@ class MultiLingualNormalizer(Normalizer):
                 - Normalized text
                 - NormalizationResult with shifts and punctuation locations
         """
+        state = NormalizationState()
+        cursor = 0
+        for start, end, normalizer in self._detected_segments(text):
+            # An earlier token owns any shared source characters.
+            start = max(start, cursor)
+            end = min(end, len(text))
+            if end <= start:
+                continue
+            if start > cursor:
+                self._append_segment(state, text, cursor, start, self.__main_normalizer)
+            self._append_segment(state, text, start, end, normalizer)
+            cursor = end
+
+        if cursor < len(text):
+            self._append_segment(state, text, cursor, len(text), self.__main_normalizer)
+
+        result = state.finalize(len(text))
+        return result.text, result
+
+    def _detected_segments(self, text: str) -> Iterator[tuple[int, int, Normalizer]]:
+        if not text:
+            return
         if self.__tokenizer is None:
-            result = self._normalize_lingua_mode(text, self.__main_normalizer)
+            for segment in self.__detector.detect_multiple_languages_of(text):
+                yield segment.start_index, segment.end_index, self._normalizer_for(segment.language)
         else:
-            result = self._normalize_token_mode(text, self.__main_normalizer, self.__tokenizer)
+            for token in self.__tokenizer.tokenize(text):
+                start, end = token.position
+                language = self.__detector.detect_language_of(text[start:end])
+                yield start, end, self._normalizer_for(language)
 
-        return result, NormalizedText(text=result)
-
-    def _normalize_lingua_mode(self, text: str, main_normalizer: Normalizer) -> str:
-        """
-        Normalize text using Lingua library's mixed-mode detection.
-
-        Args:
-            text: Input text
-            main_normalizer: Normalizer for undetected sections
-
-        Returns:
-            Normalized text
-        """
-        result = ''
-        lingua = self.__detector.detect_multiple_languages_of(text)
-        i = 0
-
-        for det_res in lingua:
-            # Normalize text before detected segment
-            if det_res.start_index > i:
-                result += main_normalizer.normalize(text[i:det_res.start_index])[0]
-
-            # Normalize detected segment
-            normalized = self.__normalize_sub_text(
-                text[det_res.start_index:det_res.end_index],
-                det_res.language
-            )
-            result += normalized[0]
-            i = det_res.end_index
-
-        # Normalize remaining text
-        if i < len(text):
-            result += main_normalizer.normalize(text[i:])[0]
-
-        return result
-
-    def _normalize_token_mode(self, text: str, main_normalizer: Normalizer, tokenizer: Tokenizer) -> str:
-        """
-        Normalize text using word or sentence level tokenization.
-
-        Args:
-            text: Input text
-            main_normalizer: Normalizer for non-token sections
-            tokenizer: Tokenizer providing the segment boundaries
-
-        Returns:
-            Normalized text
-        """
-        result = ''
-
-        spans = tokenizer.tokenize(text)
-
-        i = 0
-        for span in spans:
-            start, end = span.position
-
-            # Normalize text before token
-            if start > i:
-                result += main_normalizer.normalize(text[i:start])[0]
-
-            # Normalize token
-            source = text[start:end]
-            language = self.__detector.detect_language_of(source)
-            normalized = self.__normalize_sub_text(source, language)
-            result += normalized[0]
-            i = end
-
-        # Normalize remaining text
-        if i < len(text):
-            result += main_normalizer.normalize(text[i:])[0]
-
-        return result
-
-    def __normalize_sub_text(self, sub_text: str, language: Language | None) -> tuple[str, NormalizedText]:
+    def _normalizer_for(self, language: Language | None) -> Normalizer:
         code = _LANGUAGE_CODES.get(language)
-        normalizer = self.__configs[code] if code is not None else self.__main_normalizer
-        return normalizer.normalize(sub_text)
+        return self.__configs[code] if code is not None else self.__main_normalizer
+
+    @staticmethod
+    def _append_segment(state: NormalizationState, text: str, start: int, end: int, normalizer: Normalizer) -> None:
+        source = text[start:end]
+        if type(normalizer) is CharacterNormalizer:
+            # Keep spacing context live between built-in segments. Subclasses
+            # and custom normalizers retain control of their normalize() output.
+            normalizer._append_characters(state, source, original_start=start)
+        else:
+            normalized, result = normalizer.normalize(source)
+            if normalized != result.text:
+                result = replace(result, text=normalized)
+            state.append_segment(result, original_start=start, original_end=end)
 
     def span_normalize(self, text: str) -> List[Tuple[int, int, str]]:
         """
