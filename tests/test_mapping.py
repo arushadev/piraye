@@ -1,13 +1,12 @@
-from dataclasses import FrozenInstanceError
 import json
+from dataclasses import FrozenInstanceError
 
 import pytest
 
 from piraye import NltkWordTokenizer, NormalizerBuilder, ParagraphTokenizer
 from piraye.tasks.normalizer.char_config import CharConfig
 from piraye.tasks.normalizer.mappings import MappingDict
-from piraye.tasks.tokenizer import TokenizerPipeline
-from piraye.tasks.tokenizer import base_tokenizer
+from piraye.tasks.tokenizer import TokenizerPipeline, base_tokenizer
 
 
 def definition(rule, source, output, **clean):

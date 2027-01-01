@@ -1,13 +1,11 @@
 """Shared inputs and measurements for the repository benchmarks."""
 
 import json
-
-from pathlib import Path
 import resource
-from statistics import median
 import sys
+from pathlib import Path
+from statistics import median
 from time import perf_counter
-
 
 SIZES = ("short", "10kb", "1mb")
 

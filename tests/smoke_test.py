@@ -3,7 +3,6 @@
 from importlib.metadata import distribution
 from pathlib import Path
 
-
 MAPPING_FILES = {
     "alphabets/ar.json",
     "alphabets/en.json",

@@ -1,7 +1,8 @@
 """Generated checks for positions, hierarchy, and idempotent mapping rules."""
 
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from piraye import (
     EmailTokenizer,
@@ -17,7 +18,6 @@ from piraye.tasks.tokenizer.impl.regex_tokenizer import RegexTokenizer
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacySentenceTokenizer, SpacyWordTokenizer
 
 from .token_assertions import assert_token_tree
-
 
 UNICODE_TEXT = st.text(st.characters(exclude_categories=("Cs",)), max_size=60)
 MIXED_TEXT = st.text(

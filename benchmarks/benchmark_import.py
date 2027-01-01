@@ -3,9 +3,9 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from statistics import median
 
 from benchmark_support import report
@@ -37,7 +37,7 @@ print(json.dumps([perf_counter() - start, peak_rss_mib(), len(reads)]))
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(Path(__file__).parent), env.get("PYTHONPATH"))))
     samples = [json.loads(subprocess.check_output([sys.executable, "-c", probe], text=True, env=env)) for _ in range(5)]
-    elapsed, peak, reads = map(median, zip(*samples))
+    elapsed, peak, reads = map(median, zip(*samples, strict=True))
     cold = f"{elapsed * 1000:.2f}"
     rss = f"{peak:.1f}"
     report(

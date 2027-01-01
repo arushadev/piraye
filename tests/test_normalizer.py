@@ -23,26 +23,26 @@ def test_number():
 def test_number_tokenize():
     text = "1,200 , "
     norm = NormalizerBuilder().punctuation_fa().tokenizing().build()
-    assert "1,200 ، " == norm.normalize(text)[0]
+    assert norm.normalize(text)[0] == "1,200 ، "
 
 
 def test_add_space_after_comma():
     text = "i,am"
     norm = NormalizerBuilder().space_normal().remove_extra_spaces().alphabet_en().punctuation_en().build()
-    assert "i, am" == norm.normalize(text)[0]
+    assert norm.normalize(text)[0] == "i, am"
 
 
 def test_space():
     text = "Hello  ,Piraye(   NLP Tool   )  .  \n   \n"
     norm = NormalizerBuilder().space_normal().remove_extra_spaces().alphabet_en().punctuation_en().build()
-    assert "Hello, Piraye (NLP Tool).\n" == norm.normalize(text)[0]
+    assert norm.normalize(text)[0] == "Hello, Piraye (NLP Tool).\n"
 
 
 def test_shift():
     text = "0,3  5 \t\n.9.x.y.z"
     norm = NormalizerBuilder().space_normal().remove_extra_spaces().alphabet_en().punctuation_en().build()
     text2, result = norm.normalize(text)
-    assert "0, 3 5\n. 9. x. y. z" == text2
+    assert text2 == "0, 3 5\n. 9. x. y. z"
     assert result.shifts == [(3, -1), (5, 1), (6, 2), (9, -1), (12, -1), (15, -1), (18, -1)]
     assert result.calc_original_position(6) == 8
     assert result.calc_original_position(3) == 2

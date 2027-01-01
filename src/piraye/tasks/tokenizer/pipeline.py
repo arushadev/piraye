@@ -1,17 +1,15 @@
-"""Pipeline module for chaining multiple impl."""
+"""Pipeline module for chaining multiple tokenizers."""
 
-from typing import List
 from .base_tokenizer import Tokenizer
 from .impl.token_merger import TokenMerger
 from .token import Token
 
 
-# pylint: disable=too-few-public-methods
 class TokenizerPipeline(Tokenizer):
     """
-    Pipeline for sequentially applying multiple impl and merging their outputs.
+    Pipeline for sequentially applying multiple tokenizers and merging their outputs.
 
-    This class enables hierarchical tokenization by chaining multiple impl.
+    This class enables hierarchical tokenization by chaining multiple tokenizers.
     Each tokenizer in the pipeline processes and refines the output of the previous one.
 
     Example:
@@ -22,23 +20,23 @@ class TokenizerPipeline(Tokenizer):
         >>> tokens = pipeline("Visit https://example.com for more info.")
     """
 
-    def __init__(self, tokenizers: List[Tokenizer]):
+    def __init__(self, tokenizers: list[Tokenizer]) -> None:
         """
         Initialize the TokenizerPipeline.
 
         Args:
-            tokenizers: List of impl to apply sequentially
+            tokenizers: List of tokenizers to apply sequentially
 
         Raises:
-            ValueError: If impl list is None
+            ValueError: If tokenizers list is None
         """
-        Tokenizer.__init__(self)
+        super().__init__()
         if tokenizers is None:
             raise ValueError("Tokenizers list cannot be None")
         self.tokenizers = tokenizers
         self._merger = TokenMerger()
 
-    def tokenize(self, text: str) -> List[Token]:
+    def tokenize(self, text: str) -> list[Token]:
         """
         Apply the tokenizer pipeline to the input text.
 

@@ -1,7 +1,7 @@
 """
-NormalizationResult data class for text normalization metadata.
+NormalizedText data class for text normalization metadata.
 
-This module provides the NormalizationResult class which encapsulates
+This module provides the NormalizedText class which encapsulates
 the results and metadata from text normalization operations.
 """
 

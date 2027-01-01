@@ -10,7 +10,6 @@ from piraye.tasks.normalizer.impl.multi_lingual_normalizer_builder import MultiL
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacyWordTokenizer
 from piraye.tasks.tokenizer.token import Token
 
-
 DATA = Path(__file__).with_name("data")
 
 

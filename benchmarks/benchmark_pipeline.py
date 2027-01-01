@@ -1,6 +1,7 @@
 """Measure token merging with prebuilt streams and no tokenizer setup."""
 
 import argparse
+from functools import partial
 from statistics import median
 from time import process_time
 from timeit import Timer
@@ -54,7 +55,7 @@ def main() -> None:
             else:
                 assert len(result) == count and all(not token.sub_tokens for token in result)
 
-            timer = Timer(lambda: merger.merge(previous, new), timer=process_time)
+            timer = Timer(partial(merger.merge, previous, new), timer=process_time)
             elapsed = median(timer.repeat(repeat=5, number=3)) / 3
             tokens = f"{count:,}"
             cpu_ms = f"{elapsed * 1000:.2f}"

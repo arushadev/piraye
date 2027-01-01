@@ -1,9 +1,9 @@
 """Measure mapping reads and first and repeated construction in a fresh process."""
 
 import argparse
-from functools import partial
 import os
 import sys
+from functools import partial
 from time import perf_counter
 
 from benchmark_support import measure, peak_rss_mib, report

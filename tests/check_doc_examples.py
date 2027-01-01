@@ -1,11 +1,10 @@
 """Execute standalone Python examples against an installed Piraye distribution."""
 
 import argparse
-from pathlib import Path
 import re
+from pathlib import Path
 
 import piraye
-
 
 DOCS = ("README.md", "normalizing_examples.md", "tokenizing_examples.md")
 EXAMPLE = re.compile(r"(?m)^(?:(<!-- requires-full -->)\n)?```python[^\S\n]*\n(.*?)^```[^\S\n]*$", re.S)

@@ -1,22 +1,20 @@
 """Base regex tokenizer class."""
 
 import re
-from typing import List
 
 from ..base_tokenizer import Tokenizer
 from ..token import Token
 
 
-# pylint: disable=too-few-public-methods
 class RegexTokenizer(Tokenizer):
     """
     Tokenizer that uses regular expressions to identify tokens.
 
-    This class provides a flexible base for creating impl that use
+    This class provides a flexible base for creating tokenizers that use
     regex patterns to match specific types of content in text.
     """
 
-    def __init__(self, pattern: str, *, source_preserving: bool = False):
+    def __init__(self, pattern: str, *, source_preserving: bool = False) -> None:
         """
         Initialize the RegexTokenizer with a regex pattern.
 
@@ -24,12 +22,12 @@ class RegexTokenizer(Tokenizer):
             pattern: The regex pattern to use for tokenization
             source_preserving: Return original text for each match instead of cleaned text
         """
-        Tokenizer.__init__(self)
+        super().__init__()
         self.pattern = pattern
         self._compiled_pattern = re.compile(pattern)
         self._source_preserving = source_preserving
 
-    def tokenize(self, text: str) -> List[Token]:
+    def tokenize(self, text: str) -> list[Token]:
         """
         Tokenize the input text using the regex pattern.
 
@@ -40,7 +38,7 @@ class RegexTokenizer(Tokenizer):
             List of Token objects matching the pattern
         """
         cleaned = self._clean_with_offsets(text)
-        tokens: List[Token] = []
+        tokens: list[Token] = []
 
         for match in self._compiled_pattern.finditer(cleaned.text):
             start, end = match.span()

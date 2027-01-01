@@ -1,12 +1,9 @@
 """Paragraph tokenizer implementation."""
 
-from typing import List
-
 from ..base_tokenizer import Tokenizer
 from ..token import Token
 
 
-# pylint: disable=too-few-public-methods
 class ParagraphTokenizer(Tokenizer):
     """
     Tokenizer that splits text into paragraphs based on newline characters.
@@ -15,10 +12,10 @@ class ParagraphTokenizer(Tokenizer):
     spaces handled appropriately.
     """
 
-    def __init__(self):
-        Tokenizer.__init__(self)
+    def __init__(self) -> None:
+        super().__init__()
 
-    def tokenize(self, text: str) -> List[Token]:
+    def tokenize(self, text: str) -> list[Token]:
         """
         Tokenize text into paragraphs.
 
@@ -33,14 +30,14 @@ class ParagraphTokenizer(Tokenizer):
 
         start = 0
         end = 0
-        paragraphs: List[Token] = []
+        paragraphs: list[Token] = []
 
         for i, char in enumerate(text):
             if char == "\n":
                 if end > start:
                     paragraphs.append(Token(content=text[start:end], position=(start, end), type="Paragraph", sub_tokens=[]))
                     start = end
-            elif self._space_mapping.get(char) and self._space_mapping.get(char).is_space:
+            elif (space := self._space_mapping.get(char)) is not None and space.is_space:
                 # Skip space characters when determining paragraph boundaries
                 pass
             else:

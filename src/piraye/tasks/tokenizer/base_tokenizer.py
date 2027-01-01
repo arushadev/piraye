@@ -1,19 +1,18 @@
-"""Base class for all impl."""
+"""Base class for all tokenizers."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import cache, cached_property
-from typing import List
 
-from .token import Token
+from ..normalizer.char_config import CharConfig
 from ..normalizer.mappings import MappingDict
-
+from .token import Token
 
 _ENGLISH_CONFIGS = ("digit_en", "punc_en")
 
 
 @cache
-def _default_cleaning():
+def _default_cleaning() -> tuple[dict[int, str] | None, dict[str, CharConfig]]:
     mapping = MappingDict.load_jsons(_ENGLISH_CONFIGS)
     table = None
     if all(len(config.char) == 1 for config in mapping.values()):
@@ -45,11 +44,11 @@ class Tokenizer(ABC):
     """
 
     @cached_property
-    def _en_mapping(self):
+    def _en_mapping(self) -> dict[str, CharConfig]:
         return MappingDict.load_jsons(_ENGLISH_CONFIGS)
 
     @cached_property
-    def _space_mapping(self):
+    def _space_mapping(self) -> dict[str, CharConfig]:
         return MappingDict.load_jsons(("space_keep",))
 
     def _clean_text(self, text: str) -> str:
@@ -92,11 +91,11 @@ class Tokenizer(ABC):
 
         return _CleanedText("".join(fragments), source_positions)
 
-    def __call__(self, text: str) -> List[Token]:
+    def __call__(self, text: str) -> list[Token]:
         return self.tokenize(text)
 
     @abstractmethod
-    def tokenize(self, text: str) -> List[Token]:
+    def tokenize(self, text: str) -> list[Token]:
         """
         Tokenize the input text into a list of tokens.
 

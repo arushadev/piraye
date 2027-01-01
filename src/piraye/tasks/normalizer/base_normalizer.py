@@ -1,7 +1,6 @@
 """This module includes Normalizer class for normalizing texts"""
 
 from abc import ABC, abstractmethod
-from typing import List, Tuple
 
 from .normalized_text import NormalizedText
 
@@ -18,11 +17,11 @@ class Normalizer(ABC):
     # Create a subclass of Normalizer
     class MyNormalizer(Normalizer):
 
-        Def normalize (self, text: str) -> str:
+        def normalize(self, text: str) -> tuple[str, NormalizedText]:
             # Implement the normalization logic here
             ...
 
-        Def span_normalize(self, text: str) -> List[Tuple[int, int, str]]:
+        def span_normalize(self, text: str) -> list[tuple[int, int, str]]:
             # Implement the normalization logic and return spans of normalized tokens
             ...
 
@@ -45,11 +44,11 @@ class Normalizer(ABC):
         Returns:
             A tuple containing:
                 - The normalized text
-                - NormalizationResult with shifts and punctuation locations
+                - NormalizedText with shifts and punctuation locations
         """
 
     @abstractmethod
-    def span_normalize(self, text: str) -> List[Tuple[int, int, str]]:
+    def span_normalize(self, text: str) -> list[tuple[int, int, str]]:
         """
         Normalize text and return spans of normalized tokens.
 

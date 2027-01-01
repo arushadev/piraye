@@ -1,8 +1,7 @@
-# pylint: skip-file
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict
+from typing import Any
 
 
 @dataclass(unsafe_hash=False, frozen=True)
@@ -19,7 +18,7 @@ class CharConfig:
         return self.space_priority is not None
 
     @staticmethod
-    def from_dict(data: Dict, config: str) -> CharConfig:
+    def from_dict(data: dict[str, Any], config: str) -> CharConfig:
         return CharConfig(
             data["map"][config]["char"],
             data["clean"].get("space_before") if data.get("clean") else None,

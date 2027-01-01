@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import enum
-from typing import List
 
-from .impl.character_normalizer import CharacterNormalizer
-from .base_normalizer import Normalizer
 from ..tokenizer.base_tokenizer import Tokenizer
+from .base_normalizer import Normalizer
+from .impl.character_normalizer import CharacterNormalizer
 
 
 class Config(enum.Enum):
@@ -38,11 +37,11 @@ class NormalizerBuilder:
 
     Attributes
     ----------
-    __configs : List[str] or List[Config]
+    _configs : list[Config]
         list of desired configs
-    __remove_extra_spaces : bool
+    _remove_extra_spaces : bool
         that determines spaces stick together or not
-    __tokenization : bool
+    _tokenization : bool
         tokenize text or not
 
     Methods
@@ -51,32 +50,34 @@ class NormalizerBuilder:
         build an instance of normalizer with current config
     """
 
-    def __init__(self, configs: List[Config] | None = None, remove_extra_spaces: bool = False, tokenization: bool = False):
+    def __init__(
+        self, configs: list[Config] | None = None, remove_extra_spaces: bool = False, tokenization: bool = False
+    ) -> None:
         """
         Constructor for NormalizerBuilder.
         :param configs: List of normalizer configs to initialize with.
         :param remove_extra_spaces: Whether to remove extra spaces during normalization
         :param tokenization: Whether to tokenize the text during normalization.
         """
-        self.__tokenizer: Tokenizer | None = None
-        self.__configs = list(configs) if configs is not None else []
-        self.__remove_extra_spaces = remove_extra_spaces
-        self.__tokenization = tokenization
+        self._tokenizer: Tokenizer | None = None
+        self._configs = list(configs) if configs is not None else []
+        self._remove_extra_spaces = remove_extra_spaces
+        self._tokenization = tokenization
 
     def build(self) -> Normalizer:
         """
         Build and return a Normalizer instance with the configured options.
         :return: A Normalizer instance with the configured normalization options.
         """
-        configs = list(self.__configs)
+        configs = list(self._configs)
         space_configs = {Config.SPACE_DELETE, Config.SPACE_KEEP, Config.SPACE_NORMAL}
-        if self.__remove_extra_spaces and space_configs.isdisjoint(configs):
+        if self._remove_extra_spaces and space_configs.isdisjoint(configs):
             configs.append(Config.SPACE_KEEP)
         return CharacterNormalizer(
             [config.value for config in configs],
-            self.__remove_extra_spaces,
-            self.__tokenization,
-            self.__tokenizer,
+            self._remove_extra_spaces,
+            self._tokenization,
+            self._tokenizer,
         )
 
     def alphabet_ar(self) -> NormalizerBuilder:
@@ -84,7 +85,7 @@ class NormalizerBuilder:
         Add Config.ALPHABET_AR to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.ALPHABET_AR)
+        self._configs.append(Config.ALPHABET_AR)
         return self
 
     def alphabet_en(self) -> NormalizerBuilder:
@@ -92,7 +93,7 @@ class NormalizerBuilder:
         Add Config.ALPHABET_EN to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.ALPHABET_EN)
+        self._configs.append(Config.ALPHABET_EN)
         return self
 
     def alphabet_fa(self) -> NormalizerBuilder:
@@ -100,7 +101,7 @@ class NormalizerBuilder:
         Add Config.ALPHABET_FA to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.ALPHABET_FA)
+        self._configs.append(Config.ALPHABET_FA)
         return self
 
     def digit_ar(self) -> NormalizerBuilder:
@@ -108,7 +109,7 @@ class NormalizerBuilder:
         Add Config.DIGIT_AR to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.DIGIT_AR)
+        self._configs.append(Config.DIGIT_AR)
         return self
 
     def digit_en(self) -> NormalizerBuilder:
@@ -116,7 +117,7 @@ class NormalizerBuilder:
         Add Config.DIGIT_EN to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.DIGIT_EN)
+        self._configs.append(Config.DIGIT_EN)
         return self
 
     def digit_fa(self) -> NormalizerBuilder:
@@ -124,7 +125,7 @@ class NormalizerBuilder:
         Add Config.DIGIT_FA to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.DIGIT_FA)
+        self._configs.append(Config.DIGIT_FA)
         return self
 
     def diacritic_delete(self) -> NormalizerBuilder:
@@ -132,7 +133,7 @@ class NormalizerBuilder:
         Add Config.DIACRITIC_DELETE to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.DIACRITIC_DELETE)
+        self._configs.append(Config.DIACRITIC_DELETE)
         return self
 
     def space_delete(self) -> NormalizerBuilder:
@@ -140,7 +141,7 @@ class NormalizerBuilder:
         Add Config.SPACE_DELETE to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.SPACE_DELETE)
+        self._configs.append(Config.SPACE_DELETE)
         return self
 
     def space_normal(self) -> NormalizerBuilder:
@@ -148,7 +149,7 @@ class NormalizerBuilder:
         Add Config.SPACE_NORMAL to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.SPACE_NORMAL)
+        self._configs.append(Config.SPACE_NORMAL)
         return self
 
     def space_keep(self) -> NormalizerBuilder:
@@ -156,7 +157,7 @@ class NormalizerBuilder:
         Add Config.SPACE_KEEP to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.SPACE_KEEP)
+        self._configs.append(Config.SPACE_KEEP)
         return self
 
     def punctuation_ar(self) -> NormalizerBuilder:
@@ -164,7 +165,7 @@ class NormalizerBuilder:
         Add Config.PUNCTUATION_AR to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.PUNCTUATION_AR)
+        self._configs.append(Config.PUNCTUATION_AR)
         return self
 
     def punctuation_fa(self) -> NormalizerBuilder:
@@ -172,7 +173,7 @@ class NormalizerBuilder:
         Add Config.PUNCTUATION_FA to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.PUNCTUATION_FA)
+        self._configs.append(Config.PUNCTUATION_FA)
         return self
 
     def punctuation_en(self) -> NormalizerBuilder:
@@ -180,7 +181,7 @@ class NormalizerBuilder:
         Add Config.PUNCTUATION_EN to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.PUNCTUATION_EN)
+        self._configs.append(Config.PUNCTUATION_EN)
         return self
 
     def delete_deletions(self) -> NormalizerBuilder:
@@ -188,7 +189,7 @@ class NormalizerBuilder:
         Add Config.DELETE_DELETIONS to the configuration.
         :return: Self
         """
-        self.__configs.append(Config.DELETE_DELETIONS)
+        self._configs.append(Config.DELETE_DELETIONS)
         return self
 
     def remove_extra_spaces(self, remove_extra_spaces: bool = True) -> NormalizerBuilder:
@@ -196,7 +197,7 @@ class NormalizerBuilder:
         Config whether delete remove extra space or not
         :return: Self
         """
-        self.__remove_extra_spaces = remove_extra_spaces
+        self._remove_extra_spaces = remove_extra_spaces
         return self
 
     def tokenizing(self, tokenization: bool = True, tokenizer: Tokenizer | None = None) -> NormalizerBuilder:
@@ -210,6 +211,6 @@ class NormalizerBuilder:
         Returns:
             Self for method chaining
         """
-        self.__tokenization = tokenization
-        self.__tokenizer = tokenizer
+        self._tokenization = tokenization
+        self._tokenizer = tokenizer
         return self

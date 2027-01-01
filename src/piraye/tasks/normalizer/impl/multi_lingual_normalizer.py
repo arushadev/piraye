@@ -5,9 +5,7 @@ from dataclasses import replace
 from enum import Enum
 from functools import lru_cache
 from threading import Lock
-from typing import Dict, List, Tuple
 
-# pylint: disable=import-error,no-name-in-module
 try:
     from lingua import Language, LanguageDetector, LanguageDetectorBuilder
 except ModuleNotFoundError as exc:
@@ -18,15 +16,13 @@ except ModuleNotFoundError as exc:
         name=exc.name,
     ) from exc
 
+from ...tokenizer.base_tokenizer import Tokenizer
+from ...tokenizer.impl.nltk_tokenizer import NltkSentenceTokenizer, NltkWordTokenizer
 from ..base_normalizer import Normalizer
 from ..normalized_text import NormalizedText
 from ..normalizer_builder import NormalizerBuilder
-from ...tokenizer.base_tokenizer import Tokenizer
-from ...tokenizer.impl.nltk_tokenizer import NltkSentenceTokenizer, NltkWordTokenizer
-
 from .character_normalizer import CharacterNormalizer
 from .normalization_state import NormalizationState
-
 
 _LANGUAGE_CODES = {
     Language.PERSIAN: "fa",
@@ -77,11 +73,11 @@ class MultiLingualNormalizer(Normalizer):
 
     def __init__(
         self,
-        configs: Dict[str, Normalizer] | None = None,
+        configs: dict[str, Normalizer] | None = None,
         main_normalizer_lang: str = "fa",
         tokenization_level: TokenizationLevel = TokenizationLevel.WORD_LEVEL,
         tokenizer: Tokenizer | None = None,
-    ):
+    ) -> None:
         """
         Initialize the MultiLingualNormalizer.
 
@@ -113,12 +109,12 @@ class MultiLingualNormalizer(Normalizer):
             if code not in normalizers:
                 normalizers[code] = builder.diacritic_delete().space_normal().tokenizing().remove_extra_spaces().build()
 
-        self.__configs = normalizers
-        self.__main_normalizer = normalizers[main_normalizer_lang]
+        self._configs = normalizers
+        self._main_normalizer = normalizers[main_normalizer_lang]
         if not mixed_mode and tokenizer is None:
             tokenizer = NltkWordTokenizer() if tokenization_level is TokenizationLevel.WORD_LEVEL else NltkSentenceTokenizer()
-        self.__tokenizer = tokenizer
-        self.__detector = _detector_for(tuple(_LANGUAGE_CODES))
+        self._tokenizer = tokenizer
+        self._detector = _detector_for(tuple(_LANGUAGE_CODES))
 
     def normalize(self, text: str) -> tuple[str, NormalizedText]:
         """
@@ -130,7 +126,7 @@ class MultiLingualNormalizer(Normalizer):
         Returns:
             A tuple containing:
                 - Normalized text
-                - NormalizationResult with shifts and punctuation locations
+                - NormalizedText with shifts and punctuation locations
         """
         state = NormalizationState()
         cursor = 0
@@ -141,12 +137,12 @@ class MultiLingualNormalizer(Normalizer):
             if end <= start:
                 continue
             if start > cursor:
-                self._append_segment(state, text, cursor, start, self.__main_normalizer)
+                self._append_segment(state, text, cursor, start, self._main_normalizer)
             self._append_segment(state, text, start, end, normalizer)
             cursor = end
 
         if cursor < len(text):
-            self._append_segment(state, text, cursor, len(text), self.__main_normalizer)
+            self._append_segment(state, text, cursor, len(text), self._main_normalizer)
 
         result = state.finalize(len(text))
         return result.text, result
@@ -154,18 +150,18 @@ class MultiLingualNormalizer(Normalizer):
     def _detected_segments(self, text: str) -> Iterator[tuple[int, int, Normalizer]]:
         if not text:
             return
-        if self.__tokenizer is None:
-            for segment in self.__detector.detect_multiple_languages_of(text):
+        if self._tokenizer is None:
+            for segment in self._detector.detect_multiple_languages_of(text):
                 yield segment.start_index, segment.end_index, self._normalizer_for(segment.language)
         else:
-            for token in self.__tokenizer.tokenize(text):
+            for token in self._tokenizer.tokenize(text):
                 start, end = token.position
-                language = self.__detector.detect_language_of(text[start:end])
+                language = self._detector.detect_language_of(text[start:end])
                 yield start, end, self._normalizer_for(language)
 
     def _normalizer_for(self, language: Language | None) -> Normalizer:
         code = _LANGUAGE_CODES.get(language) if language is not None else None
-        return self.__configs[code] if code is not None else self.__main_normalizer
+        return self._configs[code] if code is not None else self._main_normalizer
 
     @staticmethod
     def _append_segment(state: NormalizationState, text: str, start: int, end: int, normalizer: Normalizer) -> None:
@@ -180,7 +176,7 @@ class MultiLingualNormalizer(Normalizer):
                 result = replace(result, text=normalized)
             state.append_segment(result, original_start=start, original_end=end)
 
-    def span_normalize(self, text: str) -> List[Tuple[int, int, str]]:
+    def span_normalize(self, text: str) -> list[tuple[int, int, str]]:
         """
         Normalize text and return spans of normalized tokens.
 

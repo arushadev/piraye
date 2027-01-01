@@ -2,7 +2,6 @@
 
 import sys
 from abc import ABC
-from typing import List
 
 try:
     from spacy.lang.en import English
@@ -15,21 +14,20 @@ except ModuleNotFoundError as exc:
         name=exc.name,
     ) from exc
 
-from ..token import Token
 from ..base_tokenizer import Tokenizer
+from ..token import Token
 
 
-# pylint: disable=too-few-public-methods
 class SpacyTokenizer(Tokenizer, ABC):
     """
-    Base class for Spacy-based impl.
+    Base class for Spacy-based tokenizers.
 
-    This abstract class provides common functionality for impl
+    This abstract class provides common functionality for tokenizers
     that use the Spacy library for natural language processing.
     """
 
-    def __init__(self):
-        Tokenizer.__init__(self)
+    def __init__(self) -> None:
+        super().__init__()
         self._nlp = English()
         # No parser/NER in this pipeline, so the default max_length
         # (a safeguard against parser/NER memory blowup) doesn't apply here.
@@ -45,11 +43,11 @@ class SpacyWordTokenizer(SpacyTokenizer):
     using Spacy's built-in tokenizer.
     """
 
-    def __init__(self):
-        SpacyTokenizer.__init__(self)
-        self.__tokenizer = self._nlp.tokenizer
+    def __init__(self) -> None:
+        super().__init__()
+        self._tokenizer = self._nlp.tokenizer
 
-    def tokenize(self, text: str) -> List[Token]:
+    def tokenize(self, text: str) -> list[Token]:
         """
         Tokenize text into words using Spacy.
 
@@ -61,7 +59,7 @@ class SpacyWordTokenizer(SpacyTokenizer):
         """
         cleaned = self._clean_with_offsets(text)
         tokens = []
-        for word in self.__tokenizer(cleaned.text):
+        for word in self._tokenizer(cleaned.text):
             start, end = cleaned.source_span(word.idx, word.idx + len(word.text))
             tokens.append(Token(text[start:end], "SpacyWordTokenizer", (start, end), []))
         return tokens
@@ -75,11 +73,11 @@ class SpacySentenceTokenizer(SpacyTokenizer):
     rule-based sentence boundary detection.
     """
 
-    def __init__(self):
-        SpacyTokenizer.__init__(self)
-        self.__sentencizer = Sentencizer()
+    def __init__(self) -> None:
+        super().__init__()
+        self._sentencizer = Sentencizer()
 
-    def tokenize(self, text: str) -> List[Token]:
+    def tokenize(self, text: str) -> list[Token]:
         """
         Tokenize text into sentences using Spacy.
 
@@ -90,7 +88,7 @@ class SpacySentenceTokenizer(SpacyTokenizer):
             List of Token objects representing sentences
         """
         cleaned = self._clean_with_offsets(text)
-        spans = self.__sentencizer(self._nlp(cleaned.text))
+        spans = self._sentencizer(self._nlp(cleaned.text))
         tokens = []
         last_index = 0
 

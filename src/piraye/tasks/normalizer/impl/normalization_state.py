@@ -5,12 +5,11 @@ from itertools import chain
 from ..char_config import CharConfig
 from ..normalized_text import NormalizedText
 
-
 _FRAGMENTS_PER_CHUNK = 4096
 
 
 class NormalizationState:
-    def __init__(self):
+    def __init__(self) -> None:
         self._result = NormalizedText()
         self._chunks: list[str] = []
         self._fragments: list[str] = []
@@ -122,5 +121,5 @@ class NormalizationState:
         self._result.text = "".join(chain(self._chunks, self._fragments))
         return self._result
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Actual: {self._original_position}\t Text: {self._text_length}"

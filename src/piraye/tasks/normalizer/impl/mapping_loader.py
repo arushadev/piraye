@@ -1,15 +1,14 @@
 """Read and compile validated character mappings from package resources."""
 
+import json
 from collections.abc import Iterable, Iterator, Mapping
 from functools import cache, lru_cache
 from importlib import resources
 from importlib.resources.abc import Traversable
-import json
 from threading import Lock
 from types import MappingProxyType
 
 from ..char_config import CharConfig
-
 
 _PACKAGED_RULES_LOCK = Lock()
 _BOOLEAN_FIELDS = ("space_before", "space_after", "is_token", "is_punctuation")
@@ -96,7 +95,7 @@ def _compile(configs: Iterable[str], rules: Mapping[str, Mapping[str, CharConfig
 
 @cache
 def _packaged_rules() -> Mapping[str, Mapping[str, CharConfig]]:
-    def documents():
+    def documents() -> Iterator[tuple[str, object]]:
         data = resources.files("piraye.tasks.normalizer").joinpath("data")
         for label, resource in _json_resources(data, "data"):
             with resource.open("r", encoding="utf-8") as stream:

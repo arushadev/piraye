@@ -7,12 +7,12 @@ for common text processing tasks.
 
 from threading import Lock
 
-from .pipeline import TokenizerPipeline
 from .impl.email_tokenizer import EmailTokenizer
-from .impl.url_tokenizer import URLTokenizer
 from .impl.html_tokenizer import HTMLTokenizer
 from .impl.nltk_tokenizer import NltkSentenceTokenizer, NltkWordTokenizer
 from .impl.paragraph_tokenizer import ParagraphTokenizer
+from .impl.url_tokenizer import URLTokenizer
+from .pipeline import TokenizerPipeline
 
 _PIPELINE_STAGES = {
     "paragraph_tokenizer_pipeline": (EmailTokenizer, URLTokenizer, NltkSentenceTokenizer, ParagraphTokenizer),

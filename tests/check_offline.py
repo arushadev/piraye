@@ -1,17 +1,18 @@
 """Run core or full offline checks in a fresh interpreter."""
 
 import argparse
+import os
+import sys
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
-import os
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 
 
 def check_offline(data_dir: Path, *, full: bool) -> None:
     from importlib import import_module
     from importlib.util import find_spec
+
     import nltk
 
     for dependency in ("spacy", "lingua"):

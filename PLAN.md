@@ -633,7 +633,7 @@ Store expected text, offsets and punctuation alongside each input and configurat
 
 ### M6.1 · Improve typing and maintainability
 
-- [ ] Correct nullable annotations and `CharConfig.is_space`, use native generics and `super()`, remove stale comments and improve docstrings. Introduce Ruff `B`, `I`, `UP` and `SIM` incrementally in separate cleanup changes.
+- [x] Correct nullable annotations and `CharConfig.is_space`, use native generics and `super()`, remove stale comments and improve docstrings. Introduce Ruff `B`, `I`, `UP` and `SIM` incrementally in separate cleanup changes.
 
 #### Annotation example
 
@@ -647,11 +647,11 @@ space_before: bool | None = None
 
 Annotate `space_priority` as `int | None` and the `is_space` property as `bool`. Complete missing return types and replace `List`, `Dict` and `Tuple` with built-in generics.
 
-- [ ] Remove dead branches and impossible conditions.
-- [ ] Replace inaccurate `impl` terminology in docstrings.
-- [ ] Reduce unnecessary double-underscore attributes.
-- [ ] Review broad exception handling.
-- [ ] Remove obsolete pylint suppression comments.
+- [x] Remove dead branches and impossible conditions.
+- [x] Replace inaccurate `impl` terminology in docstrings.
+- [x] Reduce unnecessary double-underscore attributes.
+- [x] Review broad exception handling.
+- [x] Remove obsolete pylint suppression comments.
 
 #### Proposed Ruff selection
 
@@ -674,7 +674,7 @@ select = [
 
 ### M6.2 · Verify package boundaries
 
-- [ ] Check that public imports still resolve, pipeline orchestration delegates to the internal merger, and both normalizers use the shared state implementation. Keep mapping resource loading behind `MappingDict`.
+- [x] Check that public imports still resolve, pipeline orchestration delegates to the internal merger, and both normalizers use the shared state implementation. Keep mapping resource loading behind `MappingDict`.
 
 | Component | Responsibility |
 |---|---|
@@ -694,6 +694,13 @@ select = [
 **Acceptance criteria** — Public import tests, type checks and enabled Ruff rules pass. Internal refactoring preserves the tested text, metadata and token trees.
 
 **Release B exit check** — Publish before/after measurements with the changes. Explain any intentional mapping differences. Confirm repeated builds and shared caches cannot leak configuration between callers.
+
+### M6 verification
+
+- All source modules under `src/piraye/` now use native built-in generics (`list`, `dict`, `tuple`), complete constructor and helper return annotations, `super().__init__()`, single-underscore internal attributes/methods, accurate docstrings (replacing `impl` and `NormalizationResult` references), and zero `# pylint:` suppression comments. No broad exception handlers or unreachable branches remain; the duplicate `_space_mapping.get(char)` lookup in `ParagraphTokenizer` was simplified with a walrus assignment.
+- `pyproject.toml` now enables Ruff `I`, `B`, `UP`, and `SIM` alongside the existing rules. `benchmarks/benchmark_import.py` uses `zip(..., strict=True)`, `benchmarks/benchmark_pipeline.py` uses `functools.partial` in `Timer`, and `ruff check --fix` resolved the remaining import-sorting (`I001`) and Yoda-condition (`SIM300`) findings.
+- `tests/test_architecture.py` verifies public exports, `TokenizerPipeline._merger` delegation to `TokenMerger`, shared `NormalizationState` usage across both normalizers, `MappingDict` as the sole importer of `mapping_loader`, and the absence of `# pylint:` directives under `src/piraye/`.
+- Python 3.12.16 passed all 243 tests with 96.23% branch and statement coverage, `mypy` reported zero issues across 27 source files, `ruff check .` and `ruff format --check .` passed cleanly on 62 files, and `tests/check_offline.py full` passed silently. `tests/check_doc_examples.py full` was invoked against the editable checkout and exited on its guard requiring a non-editable installed artifact outside the repository.
 
 ## M7 · Documentation, packaging and release
 

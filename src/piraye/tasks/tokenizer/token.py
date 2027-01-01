@@ -1,7 +1,7 @@
 """Token data structure for representing tokenized text elements."""
 
-from typing import List, Self
 from dataclasses import dataclass
+from typing import Self
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class Token:
     content: str
     type: str
     position: tuple[int, int]
-    sub_tokens: List[Self]
+    sub_tokens: list[Self]
 
     def __str__(self) -> str:
         """Return a string representation of the token."""
