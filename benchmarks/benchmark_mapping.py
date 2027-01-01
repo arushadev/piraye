@@ -72,7 +72,14 @@ def main() -> None:
         warm_ms = f"{warm_detect * 1000:.3f}"
         rss = f"{peak_rss_mib():.1f}"
         report(
-            {"Case": "detection", "First ms": first_ms, "Warm ms": warm_ms, "Peak RSS MiB": rss},
+            {
+                "Case": "detection",
+                "First ms": first_ms,
+                "Warm ms": warm_ms,
+                "First reads": "0",
+                "Warm reads": "0",
+                "Peak RSS MiB": rss,
+            },
             f"detection: first {first_ms} ms, warm {warm_ms} ms, {rss} MiB peak RSS",
             json_output=args.json,
         )

@@ -26,8 +26,16 @@ For a shorter run, limit the input sizes.
 uv run --locked --all-extras python benchmarks/run_all.py --sizes short 10kb
 ```
 
-`--sizes` applies to normalization, tokenization, and cleaning. Import,
-mapping, and pipeline merging still run their full sets of cases.
+`--sizes` applies to normalization, tokenization, cleaning, and variants.
+Import, mapping, and pipeline merging still run their full sets of cases.
+
+Pass `--variants` to include the comparison inputs used in the M4 tables:
+whitespace-heavy normalization for every mode and size, character `--plain`
+normalization, and `--force-lookup` cleaning.
+
+```sh
+uv run --locked --all-extras python benchmarks/run_all.py --variants
+```
 
 ## Run individual benchmarks
 

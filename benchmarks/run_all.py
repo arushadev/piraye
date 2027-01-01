@@ -3,28 +3,49 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 from benchmark_support import SIZES
+
+_NUMERIC = re.compile(r"^-?[\d,]+(?:\.\d+)?$")
+_NORMALIZER_MODES = ("character", "word", "sentence", "lingua")
+_TOKENIZER_MODES = ("regex", "word", "sentence")
 
 
 def print_table(title: str, rows: list[dict[str, str]]) -> None:
     columns = list(dict.fromkeys(key for row in rows for key in row))
     cells = [[row.get(column, "—") for column in columns] for row in rows]
     widths = [max(len(cell) for cell in column) for column in zip(columns, *cells, strict=True)]
+    numeric = [
+        any(row.get(column, "—") != "—" for row in rows)
+        and all(_NUMERIC.fullmatch(row.get(column, "—")) for row in rows if row.get(column, "—") != "—")
+        for column in columns
+    ]
+
+    def align(values: list[str]) -> list[str]:
+        return [
+            value.rjust(width) if right else value.ljust(width)
+            for value, width, right in zip(values, widths, numeric, strict=True)
+        ]
 
     print(f"\n## {title}\n")
-    print("| " + " | ".join(header.ljust(width) for header, width in zip(columns, widths, strict=True)) + " |")
+    print("| " + " | ".join(align(columns)) + " |")
     print("| " + " | ".join("-" * width for width in widths) + " |")
     for row in cells:
-        print("| " + " | ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)) + " |")
+        print("| " + " | ".join(align(row)) + " |")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--sizes", nargs="+", choices=SIZES, default=SIZES, help="corpus sizes to benchmark (default: all sizes)"
+    )
+    parser.add_argument(
+        "--variants",
+        action="store_true",
+        help="also run M4 comparison variants (whitespace-heavy, plain, and force-lookup inputs)",
     )
     args = parser.parse_args()
 
@@ -33,17 +54,23 @@ def main() -> None:
         "Mapping and construction": [
             ("benchmark_mapping.py", case) for case in ("empty", "mapping", "character", "multilingual", "detector")
         ],
-        "Normalization": [
-            ("benchmark_normalizer.py", mode, size)
-            for size in args.sizes
-            for mode in ("character", "word", "sentence", "lingua")
-        ],
-        "Tokenization": [
-            ("benchmark_tokenizer.py", mode, size) for size in args.sizes for mode in ("regex", "word", "sentence")
-        ],
+        "Normalization": [("benchmark_normalizer.py", mode, size) for size in args.sizes for mode in _NORMALIZER_MODES],
+        "Tokenization": [("benchmark_tokenizer.py", mode, size) for size in args.sizes for mode in _TOKENIZER_MODES],
         "Text cleaning": [("benchmark_tokenizer.py", "regex", size, "--clean-only") for size in args.sizes],
         "Pipeline merging": [("benchmark_pipeline.py",)],
     }
+    if args.variants:
+        groups["Normalization variants"] = [
+            *(
+                ("benchmark_normalizer.py", mode, size, "--whitespace-heavy")
+                for size in args.sizes
+                for mode in _NORMALIZER_MODES
+            ),
+            *(("benchmark_normalizer.py", "character", size, "--plain") for size in args.sizes),
+        ]
+        groups["Cleaning variants"] = [
+            ("benchmark_tokenizer.py", "regex", size, "--clean-only", "--force-lookup") for size in args.sizes
+        ]
 
     directory = Path(__file__).resolve().parent
     tables: dict[str, list[dict[str, str]]] = {}
