@@ -22,7 +22,7 @@ from ..base_normalizer import Normalizer
 from ..normalized_text import NormalizedText
 from ..normalizer_builder import NormalizerBuilder
 from .character_normalizer import CharacterNormalizer
-from .normalization_state import NormalizationState
+from .normalization_state import NormalizationState, span_normalize_text
 
 _LANGUAGE_CODES = {
     Language.PERSIAN: "fa",
@@ -178,12 +178,13 @@ class MultiLingualNormalizer(Normalizer):
 
     def span_normalize(self, text: str) -> list[tuple[int, int, str]]:
         """
-        Normalize text and return spans of normalized tokens.
+        Normalize text and return normalized token spans in original-text coordinates.
 
         Args:
             text: The input text to normalize
 
         Returns:
-            List of tuples containing (start, end, normalized_text)
+            List of tuples containing (original_start, original_end, normalized_token)
         """
-        raise NotImplementedError()
+        normalized, result = self.normalize(text)
+        return span_normalize_text(normalized, result, NltkWordTokenizer(source_preserving=True))

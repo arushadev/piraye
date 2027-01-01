@@ -96,9 +96,9 @@ def test_pipeline_and_stages_load_only_the_mappings_they_use(monkeypatch):
         assert loaded == []
         assert pipeline("a b")[0].content == "a b"
         assert loaded == [("space_keep",)]
-        assert NltkWordTokenizer()("۴")[0].content == "4"
+        assert NltkWordTokenizer()("۴")[0].content == "۴"
         assert loaded == [("space_keep",), ("digit_en", "punc_en")]
-        assert NltkWordTokenizer()("۴")[0].content == "4"
+        assert NltkWordTokenizer(source_preserving=False)("۴")[0].content == "4"
         assert loaded == [("space_keep",), ("digit_en", "punc_en")]
     finally:
         base_tokenizer._default_cleaning.cache_clear()

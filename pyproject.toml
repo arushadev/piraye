@@ -3,8 +3,8 @@ name = "piraye"
 version = "0.0.0"
 authors = [
     { name = "Hamed Khademi Khaledi", email = "khaledihkh@gmail.com" },
-    { name = "HosseiN Khademi khaeldi", email = "hossein@arusha.dev" },
-    { name = "Majid Asgiar Bidhendi", email = "majid@arusha.dev" },
+    { name = "HosseiN Khademi Khaledi", email = "hossein@arusha.dev" },
+    { name = "Majid Asgari Bidhendi", email = "majid@arusha.dev" },
 ]
 maintainers = [
     { name = "Arusha Developers", email = "info@arusha.dev" },

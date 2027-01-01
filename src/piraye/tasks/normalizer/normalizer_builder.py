@@ -24,6 +24,9 @@ class Config(enum.Enum):
     SPACE_DELETE = "space_delete"
     SPACE_NORMAL = "space_normal"
     SPACE_KEEP = "space_keep"
+    ZWNJ_KEEP = "zwnj_keep"
+    ZWNJ_DELETE = "zwnj_delete"
+    ZWNJ_TO_SPACE = "zwnj_to_space"
     PUNCTUATION_AR = "punc_ar"
     PUNCTUATION_FA = "punc_fa"
     PUNCTUATION_EN = "punc_en"
@@ -158,6 +161,30 @@ class NormalizerBuilder:
         :return: Self
         """
         self._configs.append(Config.SPACE_KEEP)
+        return self
+
+    def zwnj_keep(self) -> NormalizerBuilder:
+        """
+        Preserve zero-width non-joiner (U+200C) characters.
+        :return: Self
+        """
+        self._configs.append(Config.ZWNJ_KEEP)
+        return self
+
+    def zwnj_delete(self) -> NormalizerBuilder:
+        """
+        Delete zero-width non-joiner (U+200C) characters.
+        :return: Self
+        """
+        self._configs.append(Config.ZWNJ_DELETE)
+        return self
+
+    def zwnj_to_space(self) -> NormalizerBuilder:
+        """
+        Replace zero-width non-joiner (U+200C) characters with spaces.
+        :return: Self
+        """
+        self._configs.append(Config.ZWNJ_TO_SPACE)
         return self
 
     def punctuation_ar(self) -> NormalizerBuilder:

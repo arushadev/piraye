@@ -100,3 +100,28 @@ for token in tokens:
 # Token(type=HTMLTokenizer, content='</a>', position=(55, 59), sub_tokens=0)
 ```
 
+## ⚙️ Source-Preserving Default & Cleaned Token Migration
+
+```python
+from piraye import NltkWordTokenizer
+
+text = "سال ۱۴۰۳"
+assert [(t.content, t.position) for t in NltkWordTokenizer()(text)] == [("سال", (0, 3)), ("۱۴۰۳", (4, 8))]
+assert [(t.content, t.position) for t in NltkWordTokenizer(source_preserving=False)(text)] == [
+    ("سال", (0, 3)),
+    ("1403", (4, 8)),
+]
+```
+
+## ⚙️ Paragraph Tokenizer Options
+
+```python
+from piraye import ParagraphTokenizer
+
+text = "   \nFirst\n\nSecond\n   "
+assert [(t.content, t.position) for t in ParagraphTokenizer(keep_separators=False, keep_empty=False)(text)] == [
+    ("First", (4, 9)),
+    ("Second", (11, 17)),
+]
+```
+

@@ -242,6 +242,18 @@
       "space_normal": {
         "char": " ",
         "name": "SPACE"
+      },
+      "zwnj_keep": {
+        "char": "\u200C",
+        "name": "ZERO WIDTH NON-JOINER"
+      },
+      "zwnj_delete": {
+        "char": "",
+        "name": "EMPTY CHARACTER"
+      },
+      "zwnj_to_space": {
+        "char": " ",
+        "name": "SPACE"
       }
     },
     "others": [

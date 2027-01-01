@@ -193,6 +193,24 @@ assert result.punc_positions == [5, 12]
 assert result.calc_original_positions([5, 12, len(normalized_text)]) == [7, 13, 14]
 ```
 
+### Span Normalization
+
+Use `span_normalize(text)` on either `CharacterNormalizer` or
+`MultiLingualNormalizer` to tokenize the normalized output and map each token's
+half-open span back to original-text coordinates:
+
+```python
+from piraye import NormalizerBuilder
+
+normalizer = NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces().build()
+assert normalizer.span_normalize("Hello  ,World!") == [
+    (0, 7, "Hello"),
+    (7, 8, ","),
+    (8, 13, "World"),
+    (13, 14, "!"),
+]
+```
+
 ### Working with Punctuation Positions
 
 ```python
@@ -237,9 +255,16 @@ Piraye provides various configurations for text normalization:
 |   SPACE_DELETE   |   space_delete   |                 Removes all spaces                  |
 |   SPACE_NORMAL   |   space_normal   | Normalizes spaces (e.g., NO-BREAK SPACE, Tab, etc.) |
 |    SPACE_KEEP    |    space_keep    |          Maps spaces and keeps them as-is           |
+|    ZWNJ_KEEP     |    zwnj_keep     |       Preserves zero-width non-joiner (U+200C)      |
+|   ZWNJ_DELETE    |   zwnj_delete    |        Removes zero-width non-joiner (U+200C)       |
+|  ZWNJ_TO_SPACE   |  zwnj_to_space   | Replaces zero-width non-joiner (U+200C) with space  |
+| DELETE_DELETIONS | delete_deletions |       Removes decorative characters (tatweel)       |
 |  PUNCTUATION_AR  |  punctuation_ar  |      Maps punctuations to Arabic punctuations       |
 |  PUNCTUATION_FA  |  punctuation_fa  |      Maps punctuations to Persian punctuations      |
 |  PUNCTUATION_EN  |  punctuation_en  |      Maps punctuations to English punctuations      |
+
+Because the first configured rule wins per source character, place `zwnj_keep()`
+or `zwnj_delete()` **before** `space_normal()` when combining them.
 
 Other attributes:
 
@@ -259,7 +284,7 @@ All tokenizers inherit from the `Tokenizer` abstract base class and produce `Tok
 | `content`    | `str`             | The text content of the token.                           |
 | `type`       | `str`             | The type or name of the tokenizer that created it.       |
 | `position`   | `tuple[int, int]` | Half-open indices `[start, end)` in the original text.   |
-| `sub_tokens` | `List[Token]`     | A list of child tokens (for hierarchical tokenization).  |
+| `sub_tokens` | `list[Token]`     | A list of child tokens (for hierarchical tokenization).  |
 
 Call `tokenize(text)` to get tokens in nondecreasing start order. Child lists
 follow the same order, and every child span fits within its parent.
@@ -287,13 +312,13 @@ Both NLTK tokenizers work offline without downloading NLTK data.
 - **`EmailTokenizer`** – Extract email addresses from text
 - **`HTMLTokenizer`** – Extract HTML tags from text
 
-Regex and NLTK tokenizers return cleaned content by default. Pass
-`source_preserving=True` to return `text[start:end]` while still matching on
-cleaned text. The offsets refer to the original text in both modes. For example,
-`NltkWordTokenizer(source_preserving=True)("سال ۱۴۰۳")` returns `۱۴۰۳` at
-`(4, 8)`, where the default returns `1403` at the same position. NLTK also
-accepts `clean_before_tokenize=False` when matching should use the original text.
-Regex tokenizers skip zero-length matches.
+Regex and NLTK tokenizers return original source slices (`text[start:end]`) by
+default (`source_preserving=True`) while still matching on cleaned text. The
+offsets always refer to the original text. Pass `source_preserving=False` to
+return cleaned token text instead. For example, `NltkWordTokenizer()("سال ۱۴۰۳")`
+returns `۱۴۰۳` at `(4, 8)`, while `NltkWordTokenizer(source_preserving=False)("سال ۱۴۰۳")`
+returns `1403` at `(4, 8)`. NLTK also accepts `clean_before_tokenize=False` when
+matching should use the original text. Regex tokenizers skip zero-length matches.
 
 ### Structural Tokenizers
 
@@ -347,6 +372,11 @@ assert [(token.content, token.position) for token in tokens] == [
     ("\nThird paragraph.", (34, 51)),
 ]
 ```
+
+By default (`keep_separators=True`, `keep_empty=True`), newline delimiters belong
+to the following paragraph and whitespace-only or all-newline inputs emit a token.
+Pass `keep_separators=False` to strip delimiters, and `keep_empty=False` to drop
+empty or whitespace-only paragraphs.
 
 > 📖 For more examples and usage patterns, see [Tokenizing Examples](tokenizing_examples.md).
 

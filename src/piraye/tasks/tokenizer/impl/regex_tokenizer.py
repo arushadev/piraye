@@ -14,7 +14,7 @@ class RegexTokenizer(Tokenizer):
     regex patterns to match specific types of content in text.
     """
 
-    def __init__(self, pattern: str, *, source_preserving: bool = False) -> None:
+    def __init__(self, pattern: str, *, source_preserving: bool = True) -> None:
         """
         Initialize the RegexTokenizer with a regex pattern.
 

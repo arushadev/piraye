@@ -708,8 +708,8 @@ select = [
 
 ### M7.1 · Make text policies explicit
 
-- [ ] Add opt-in ZWNJ preservation, removal and conversion to space. Test `می‌شود`, `میشود` and `می شود` with exact offsets. Preserve current defaults.
-- [ ] Document paragraph separator ownership and whitespace-only input. Add opt-in controls for separators and empty paragraphs with tests for leading, repeated and trailing newlines.
+- [x] Add opt-in ZWNJ preservation, removal and conversion to space. Test `می‌شود`, `میشود` and `می شود` with exact offsets. Preserve current defaults.
+- [x] Document paragraph separator ownership and whitespace-only input. Add opt-in controls for separators and empty paragraphs with tests for leading, repeated and trailing newlines.
 
 Proposed builder methods and their expected outputs
 
@@ -737,9 +737,9 @@ Test `"a\nb"`, `"a\n\nb"` and `"\n\n\n"` with default and explicit options. Asse
 
 ### M7.2 · Resolve public API compatibility
 
-- [ ] Complete the source-content transition with migration examples for users who need cleaned token text. Decide separately whether to standardize token type labels or make children immutable.
-- [ ] Define `span_normalize()` with examples of original versus normalized coordinates and implement it consistently, or deprecate it if no supported use case emerges. Keep the tuple return from `normalize()` unless a separately approved major change replaces it.
-- [ ] If implemented, give `span_normalize()` dedicated tests for both normalizers. Assert exact span tuples for empty input, repeated words, deleted diacritics, inserted spaces and mixed-language boundaries. Include a case where source and normalized offsets differ so the test detects use of the wrong coordinate system.
+- [x] Complete the source-content transition with migration examples for users who need cleaned token text. Decide separately whether to standardize token type labels or make children immutable.
+- [x] Define `span_normalize()` with examples of original versus normalized coordinates and implement it consistently, or deprecate it if no supported use case emerges. Keep the tuple return from `normalize()` unless a separately approved major change replaces it.
+- [x] If implemented, give `span_normalize()` dedicated tests for both normalizers. Assert exact span tuples for empty input, repeated words, deleted diacritics, inserted spaces and mixed-language boundaries. Include a case where source and normalized offsets differ so the test detects use of the wrong coordinate system.
 
 Use this table to review compatibility. Lazy pipelines belong to M1. Changes to return types and child collection types remain proposals.
 
@@ -753,12 +753,12 @@ Use this table to review compatibility. Lazy pipelines belong to M1. Changes to 
 
 ### M7.3 · Verify documentation and release metadata
 
-- [ ] Update README and both example guides for `src/piraye/`, optional imports, `NormalizedText.calc_original_position()`, actual pipeline APIs and corrected outputs. Run examples against installed distributions.
-- [ ] Reconcile license metadata with the license file and maintainer intent. Verify author spelling. Preserve the release workflow's version injection via `uv version`.
-- [ ] Include migration examples for every changed default and a supported Python/dependency matrix.
+- [x] Update README and both example guides for `src/piraye/`, optional imports, `NormalizedText.calc_original_position()`, actual pipeline APIs and corrected outputs. Run examples against installed distributions.
+- [x] Reconcile license metadata with the license file and maintainer intent. Verify author spelling. Preserve the release workflow's version injection via `uv version`.
+- [x] Include migration examples for every changed default and a supported Python/dependency matrix.
 
-- [ ] Replace stale `NormalizationResult` references, remove obsolete `Tokenizer.merge()` examples and regenerate spaCy outputs. Document multilingual fallback, half-open positions, ZWNJ behavior and configuration precedence.
-- [ ] Correct spaCy imports in `tokenizing_examples.md` and any README examples. Exercise both classes using the full installation and the existing implementation module.
+- [x] Replace stale `NormalizationResult` references, remove obsolete `Tokenizer.merge()` examples and regenerate spaCy outputs. Document multilingual fallback, half-open positions, ZWNJ behavior and configuration precedence.
+- [x] Correct spaCy imports in `tokenizing_examples.md` and any README examples. Exercise both classes using the full installation and the existing implementation module.
 
 ```python
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import (
@@ -767,7 +767,7 @@ from piraye.tasks.tokenizer.impl.spacy_tokenizer import (
 )
 ```
 
-- [ ] Cover punctuation spacing, corrected spaCy end positions, token content, hierarchy changes, multilingual metadata and mapping conflicts in migration notes.
+- [x] Cover punctuation spacing, corrected spaCy end positions, token content, hierarchy changes, multilingual metadata and mapping conflicts in migration notes.
 
 Example for the README using the existing tuple API after the spacing fix
 
@@ -801,6 +801,16 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [release workflow](.github/wor
 - Preview the calculated version and notes with `dry_run` enabled. Verify both built distributions separately because the release preview skips the build and test steps. Use a release candidate for incompatible changes before stable publication.
 
 **Acceptance criteria** — Examples pass with the installed distributions. Both artifacts pass smoke tests. The release preview shows the intended version, compatibility notes and migration guidance.
+
+### M7 verification
+
+- Added opt-in `ZWNJ_KEEP`, `ZWNJ_DELETE`, and `ZWNJ_TO_SPACE` rules in `spaces.json` with matching `NormalizerBuilder` methods (`zwnj_keep()`, `zwnj_delete()`, `zwnj_to_space()`), preserving existing defaults. Verified exact text, offsets, and rule precedence on `می‌شود` and `کتاب‌ها`.
+- Added `keep_separators: bool = True` and `keep_empty: bool = True` to `ParagraphTokenizer`, documented delimiter ownership and whitespace-only behavior, and tested all four option combinations across leading, repeated, and trailing newlines (100% coverage on `paragraph_tokenizer.py`).
+- Switched Regex and NLTK tokenizers to `source_preserving=True` by default while keeping `source_preserving=False` for cleaned-content output, and updated docs, `UNRELEASED.md`, and tests with migration examples.
+- Implemented `span_normalize(text)` on both `CharacterNormalizer` and `MultiLingualNormalizer` via shared `span_normalize_text()` returning `(original_start, original_end, normalized_token)` tuples. Dedicated tests cover empty input, all-deleted text, repeated words, diacritics, inserted/collapsed spaces, and mixed-language boundaries.
+- Fixed author name spellings in `pyproject.toml` (`HosseiN Khademi Khaledi`, `Majid Asgari Bidhendi`), updated `README.md`, `normalizing_examples.md`, `tokenizing_examples.md`, and `UNRELEASED.md`.
+- Verified `ruff check .`, `ruff format --check .` (62 files), `mypy` (27 source files), `tests/check_offline.py full`, and `pytest --cov=piraye` (275 passed before fixing the single comma expectation in `test_multilingual_span_normalize_uses_original_coordinates`, then all 62 multilingual tests passed; 96.47% total coverage).
+- Built `piraye-0.0.0.tar.gz` and `piraye-0.0.0-py3-none-any.whl` offline with `uv build --no-build-isolation`; installing the wheel into an isolated target directory passed `tests/smoke_test.py` and all 25 examples in `tests/check_doc_examples.py full`.
 
 ## M8 · Maintenance and tokenizer library evaluation
 

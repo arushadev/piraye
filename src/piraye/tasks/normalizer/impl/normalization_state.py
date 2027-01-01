@@ -2,6 +2,7 @@
 
 from itertools import chain
 
+from ...tokenizer.base_tokenizer import Tokenizer
 from ..char_config import CharConfig
 from ..normalized_text import NormalizedText
 
@@ -123,3 +124,16 @@ class NormalizationState:
 
     def __str__(self) -> str:
         return f"Actual: {self._original_position}\t Text: {self._text_length}"
+
+
+def span_normalize_text(normalized: str, result: NormalizedText, tokenizer: Tokenizer) -> list[tuple[int, int, str]]:
+    """Tokenize normalized text and map each half-open token span back to original coordinates."""
+    if not normalized:
+        return []
+    tokens = tokenizer.tokenize(normalized)
+    if not tokens:
+        return []
+    # Token spans are sorted by start; sort unique endpoints before batch lookup.
+    endpoints = sorted({pos for token in tokens for pos in token.position})
+    mapped = dict(zip(endpoints, result.calc_original_positions(endpoints), strict=True))
+    return [(mapped[token.position[0]], mapped[token.position[1]], token.content) for token in tokens]

@@ -19,7 +19,7 @@ from .token_assertions import assert_token_tree
                 ("برای", (0, 4)),
                 ("تست", (5, 8)),
                 ("شماره", (9, 14)),
-                ("2.1", (15, 18)),
+                ("۲.۱", (15, 18)),
                 ("نوشته", (19, 24)),
                 ("شده", (25, 28)),
                 ("است", (29, 32)),
@@ -29,7 +29,7 @@ from .token_assertions import assert_token_tree
             '\'""تست"',
             [("'", (0, 1)), ('"', (1, 2)), ('"', (2, 3)), ("تست", (3, 6)), ('"', (6, 7))],
         ),
-        ("«»", [('"', (0, 1)), ('"', (1, 2))]),
+        ("«»", [("«", (0, 1)), ("»", (1, 2))]),
     ],
     ids=["cleaned-digits", "adjacent-quotes", "guillemets"],
 )
@@ -118,8 +118,8 @@ def test_link():
 def test_cleaned_and_source_preserving_tokens_have_same_source_offsets(factory, positions):
     text = "سال ۱۴۰۳، سال ۱۴۰۳!"
     cleaned = "سال 1403, سال 1403!"
-    source_tokens = factory(source_preserving=True).tokenize(text)
-    cleaned_tokens = factory().tokenize(text)
+    source_tokens = factory().tokenize(text)
+    cleaned_tokens = factory(source_preserving=False).tokenize(text)
 
     for tokens, content in [(source_tokens, text), (cleaned_tokens, cleaned)]:
         assert_token_tree(tokens, 0, len(text))
@@ -166,7 +166,7 @@ def test_regex_skips_zero_length_matches_and_retains_nonempty_matches():
 
 
 def test_cleaned_content_can_have_a_different_length_than_its_source_span():
-    tokenizer = RegexTokenizer("--")
+    tokenizer = RegexTokenizer("--", source_preserving=False)
     tokenizer._en_mapping["§"] = CharConfig("--")
 
     assert tokenizer("§") == [Token("--", "RegexTokenizer", (0, 1), [])]
@@ -188,10 +188,10 @@ def test_stock_translation_and_mutable_cleaning_mapping_preserve_offsets():
 def test_regex_subclass_can_preserve_source_content():
     text = "https://example.com/۱۴۰۳"
 
-    assert URLTokenizer(source_preserving=True)(text) == [
+    assert URLTokenizer()(text) == [
         Token(text, "URLTokenizer", (0, len(text)), []),
     ]
-    assert URLTokenizer()(text)[0].content == "https://example.com/1403"
+    assert URLTokenizer(source_preserving=False)(text)[0].content == "https://example.com/1403"
 
 
 def test_nltk_can_skip_cleaning_entirely():

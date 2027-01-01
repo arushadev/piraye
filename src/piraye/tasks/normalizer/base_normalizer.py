@@ -50,11 +50,12 @@ class Normalizer(ABC):
     @abstractmethod
     def span_normalize(self, text: str) -> list[tuple[int, int, str]]:
         """
-        Normalize text and return spans of normalized tokens.
+        Normalize text and return normalized token spans in original-text coordinates.
 
         Args:
             text: The input text to normalize
 
         Returns:
-            List of tuples containing (start, end, normalized_text)
+            List of tuples containing (original_start, original_end, normalized_token)
+            using half-open indices into the original input text.
         """

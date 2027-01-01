@@ -10,7 +10,7 @@ class URLTokenizer(RegexTokenizer):
     This tokenizer uses a regex pattern to match HTTP and HTTPS URLs.
     """
 
-    def __init__(self, *, source_preserving: bool = False) -> None:
+    def __init__(self, *, source_preserving: bool = True) -> None:
         """Initialize the URLTokenizer with a URL matching pattern."""
         pattern = (
             r"http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|"

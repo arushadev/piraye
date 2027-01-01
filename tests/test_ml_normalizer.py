@@ -459,3 +459,16 @@ def test_deleted_punctuation_has_no_output_position(segmented_normalizer, monkey
         assert result.punc_positions == []
         assert result.calc_original_positions([0, 1, 2, 3]) == [0, 2, 3, 4]
         assert [result.calc_original_position(index) for index in range(4)] == [0, 2, 3, 4]
+
+
+def test_multilingual_span_normalize_uses_original_coordinates(segmented_normalizer):
+    text = "سَلَام  ,World!\u064e"
+    normalizer = segmented_normalizer(text, [(0, 6, Language.PERSIAN), (8, 15, Language.ENGLISH)])
+
+    assert normalizer.span_normalize("") == []
+    assert normalizer.span_normalize(text) == [
+        (0, 8, "سلام"),
+        (8, 9, ","),
+        (9, 14, "World"),
+        (14, 16, "!"),
+    ]

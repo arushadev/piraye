@@ -10,9 +10,19 @@
   build. An unknown main language now raises `ValueError` during construction.
 - Token positions are half-open source offsets. spaCy word tokens stop at their
   actual end, and regex tokenizers skip zero-length matches. Regex and NLTK
-  tokenizers keep their cleaned-content defaults. Set `source_preserving=True`
-  to return the exact source slice. The default transition is planned for
-  Release C.
+  tokenizers now return original source slices (`source_preserving=True`) by
+  default while still matching on cleaned text. Pass `source_preserving=False`
+  to retain the previous cleaned-content output (for example,
+  `NltkWordTokenizer(source_preserving=False)("سال ۱۴۰۳")` yields `"1403"` at
+  `(4, 8)` instead of `"۱۴۰۳"`).
+- Added opt-in ZWNJ policies (`zwnj_keep()`, `zwnj_delete()`, and
+  `zwnj_to_space()`) on `NormalizerBuilder`. Place `zwnj_keep()` or
+  `zwnj_delete()` before `space_normal()` so the first configured rule wins.
+- Added `keep_separators` and `keep_empty` keyword options to
+  `ParagraphTokenizer` (both default to `True` to preserve existing behavior).
+- Implemented `span_normalize(text)` on both `CharacterNormalizer` and
+  `MultiLingualNormalizer`. It returns `(original_start, original_end, token)`
+  tuples using half-open original-text coordinates.
 - Tokenizer pipelines keep partially overlapping spans as siblings and preserve
   whole subtrees in either stage order. Identical spans take the later stage's
   type and combine their children. Invalid custom spans raise `ValueError` with

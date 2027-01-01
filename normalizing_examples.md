@@ -143,3 +143,28 @@ for i, pos in enumerate(result.punc_positions, 1):
     char = normalized_text[pos]
     print(f"Punctuation {i}: '{char}' at position {pos}")
 ```
+
+## ZWNJ Policies
+
+```python
+from piraye import NormalizerBuilder
+
+word = "می\u200cشود"
+assert NormalizerBuilder().zwnj_keep().build().normalize(word)[0] == "می\u200cشود"
+assert NormalizerBuilder().zwnj_delete().build().normalize(word)[0] == "میشود"
+assert NormalizerBuilder().zwnj_to_space().build().normalize(word)[0] == "می شود"
+```
+
+## Span Normalization
+
+```python
+from piraye import NormalizerBuilder
+
+normalizer = NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces().build()
+assert normalizer.span_normalize("Hello  ,World!") == [
+    (0, 7, "Hello"),
+    (7, 8, ","),
+    (8, 13, "World"),
+    (13, 14, "!"),
+]
+```

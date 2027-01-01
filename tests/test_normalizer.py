@@ -230,3 +230,62 @@ def test_buffer_chunk_boundary_preserves_shifts_and_punctuation():
     assert normalized == result.text == prefix + ", b"
     assert result.punc_positions == [4095]
     assert result.calc_original_positions([4095, 4096, 4097, 4098]) == [4097, 4098, 4098, 4099]
+
+
+@pytest.mark.parametrize(
+    ("method", "text", "expected", "positions"),
+    [
+        ("zwnj_keep", "می\u200cشود", "می\u200cشود", [0, 1, 2, 3, 4, 5, 6]),
+        ("zwnj_delete", "می\u200cشود", "میشود", [0, 1, 3, 4, 5, 6]),
+        ("zwnj_to_space", "می\u200cشود", "می شود", [0, 1, 2, 3, 4, 5, 6]),
+        ("zwnj_keep", "کتاب\u200cها", "کتاب\u200cها", [0, 1, 2, 3, 4, 5, 6, 7]),
+        ("zwnj_delete", "کتاب\u200cها", "کتابها", [0, 1, 2, 3, 5, 6, 7]),
+        ("zwnj_to_space", "کتاب\u200cها", "کتاب ها", [0, 1, 2, 3, 4, 5, 6, 7]),
+    ],
+)
+def test_zwnj_policies_and_offsets(method, text, expected, positions):
+    builder = getattr(NormalizerBuilder(), method)()
+    normalized, result = builder.build().normalize(text)
+
+    assert normalized == result.text == expected
+    assert result.calc_original_positions(list(range(len(normalized) + 1))) == positions
+
+
+def test_zwnj_keep_precedes_space_normal():
+    normalizer = NormalizerBuilder().zwnj_keep().space_normal().remove_extra_spaces().build()
+
+    normalized, result = normalizer.normalize("می\u200cشود  کتاب\u200cها")
+
+    assert normalized == result.text == "می\u200cشود کتاب\u200cها"
+
+
+@pytest.mark.parametrize(
+    ("builder", "text", "expected"),
+    [
+        (NormalizerBuilder().alphabet_fa().diacritic_delete().space_normal().remove_extra_spaces(), "", []),
+        (NormalizerBuilder().diacritic_delete(), "\u064e\u064f", []),
+        (
+            NormalizerBuilder().alphabet_fa().space_normal().remove_extra_spaces(),
+            "سلام  سلام",
+            [(0, 4, "سلام"), (6, 10, "سلام")],
+        ),
+        (
+            NormalizerBuilder().alphabet_fa().diacritic_delete().space_normal().remove_extra_spaces(),
+            "سَلَامٌ عَلَيْكُمْ",
+            [(0, 7, "سلام"), (8, 18, "علیکم")],
+        ),
+        (
+            NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces(),
+            "Hello,World!",
+            [(0, 5, "Hello"), (5, 6, ","), (6, 11, "World"), (11, 12, "!")],
+        ),
+        (
+            NormalizerBuilder().alphabet_en().punctuation_en().space_normal().remove_extra_spaces(),
+            "Hello  ,World!",
+            [(0, 7, "Hello"), (7, 8, ","), (8, 13, "World"), (13, 14, "!")],
+        ),
+    ],
+    ids=["empty", "all-deleted", "repeated-words", "diacritics", "inserted-space", "collapsed-and-inserted"],
+)
+def test_character_normalizer_span_normalize(builder, text, expected):
+    assert builder.build().span_normalize(text) == expected
