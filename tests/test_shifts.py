@@ -1,4 +1,4 @@
-from ..piraye.tasks.normalizer.impl.character_normalizer import NormalizationState
+from piraye.tasks.normalizer.impl.character_normalizer import NormalizationState
 
 
 def test_shift1():

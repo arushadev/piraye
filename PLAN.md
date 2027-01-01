@@ -68,9 +68,9 @@ piraye/                         repository
 
 ### M0.1 · Repair the test baseline
 
-- [ ] Replace string-versus-tuple comparisons with exact normalized output checks. Assert quote behavior, exception types and messages, and complete token sequences. Remove duplicate assertions, unrelated comments and debug prints.
-- [ ] Record current behavior for ambiguous cases such as paragraph delimiters, cleaned digits and overlapping tokens. Distinguish compatibility examples from known bugs.
-- [ ] Run the existing suite and distribution smoke tests before moving files. Record any newly exposed failures and address them with their corresponding fixes.
+- [x] Replace string-versus-tuple comparisons with exact normalized output checks. Assert quote behavior, exception types and messages, and complete token sequences. Remove duplicate assertions, unrelated comments and debug prints.
+- [x] Record current behavior for ambiguous cases such as paragraph delimiters, cleaned digits and overlapping tokens. Distinguish compatibility examples from known bugs.
+- [x] Run the existing suite and distribution smoke tests before moving files. Record any newly exposed failures and address them with their corresponding fixes.
 
 In `tests/test_normalizer.py`, `assert text != norm.normalize(text)` compares a string with a tuple. Replace it with an exact check of both returned values.
 
@@ -88,11 +88,11 @@ Move message checks outside `pytest.raises` or use its `match` argument. Add exp
 
 ### M0.2 · Move the package to src
 
-- [ ] Move the entire tracked `piraye/` directory, including JSON data, to `src/piraye/`. Leave tests, tooling and documentation at the repository root. Keep `src/` free of an `__init__.py`.
-- [ ] Declare the setuptools build backend explicitly so `uv sync` installs the project. Configure package discovery under `src`, retain package data and update the Ruff re-export exception to `src/piraye/__init__.py`. Refresh the lockfile and review its diff.
-- [ ] After adding `setuptools>=61` and moving the package, run `uv sync --python 3.12 --all-extras --dev --group lint` with network access enabled so uv can fetch uncached build dependencies and refresh `uv.lock`. Review the lockfile diff for the editable project entry and unrelated changes. Repeat with `--locked` to verify reproducibility.
-- [ ] Replace test imports such as `from ..piraye` with `from piraye`. Remove the empty repository-root `__init__.py` once relative imports are gone. Avoid test-only path injection. Update source references in docs, editor settings and workflows.
-- [ ] Verify an editable install resolves to `src/piraye`. In clean environments outside the checkout, install the wheel and source distribution separately. Confirm imports resolve to the installed package, all mapping files load, and neither tests nor a top-level `src` package ship.
+- [x] Move the entire tracked `piraye/` directory, including JSON data, to `src/piraye/`. Leave tests, tooling and documentation at the repository root. Keep `src/` free of an `__init__.py`.
+- [x] Declare the setuptools build backend explicitly so `uv sync` installs the project. Configure package discovery under `src`, retain package data and update the Ruff re-export exception to `src/piraye/__init__.py`. Refresh the lockfile and review its diff.
+- [x] After adding `setuptools>=61` and moving the package, run `uv sync --python 3.12 --all-extras --dev --group lint` with network access enabled so uv can fetch uncached build dependencies and refresh `uv.lock`. Review the lockfile diff for the editable project entry and unrelated changes. Repeat with `--locked` to verify reproducibility.
+- [x] Replace test imports such as `from ..piraye` with `from piraye`. Remove the empty repository-root `__init__.py` once relative imports are gone. Avoid test-only path injection. Update source references in docs, editor settings and workflows.
+- [x] Verify an editable install resolves to `src/piraye`. In clean environments outside the checkout, install the wheel and source distribution separately. Confirm imports resolve to the installed package, all mapping files load, and neither tests nor a top-level `src` package ship.
 
 Target settings to merge into the existing `pyproject.toml` tables, retaining unrelated settings:
 
@@ -115,6 +115,22 @@ piraye = ["**/*.json"]
 ```
 
 **Acceptance criteria** — Running the same tests before and after the move produces equivalent results. Existing application imports work unchanged.
+
+### M0 verification
+
+- Python 3.12.16 and Ruff passed the original baseline with 77 tests. The repaired suite reported 70 passed and six strict expected failures on both sides of the move. Ruff passed both runs.
+- The network-enabled `uv sync` installed Piraye in editable mode. The locked repeat passed. The only lockfile change was the project's source entry from virtual to editable. An import from outside the checkout resolved to `src/piraye/__init__.py`.
+- Both pre-move distributions passed their smoke tests. The pre-move source archive included unit tests. The rebuilt wheel and source archive each passed an independent installation and smoke test outside the checkout, loaded all eight JSON mappings, and included only `piraye` as a top-level package. Archive checks confirmed the complete set of 32 original package files and the removal of the test directory from the source archive.
+
+Compatibility examples exercised by the baseline include paragraph delimiters and cleaned NLTK tokens. For `a\nb` and `a\n\nb`, the newlines belong to the following paragraph. An all-newline input is one paragraph, and trailing whitespace after a delimiter can form its own paragraph. NLTK word tokenization emits `2.1` at `(15, 18)` for the source substring `۲.۱` in the Persian fixture.
+
+| Known bug observed in M0 | Follow-up |
+|---|---|
+| Import attempts to download NLTK Punkt and emits output. The smoke tests pass even when the download fails. | M1.1 |
+| The default multilingual builder raises `KeyError('fa')` on first normalization. | M1.2 |
+| spaCy word spans include one extra character and can end beyond the source. | M2.1 |
+| Partial overlaps at `(0, 5)` and `(3, 8)` collapse into `(0, 8)`. Reversing the stages changes the resulting children. The sentence-first `one two` pipeline returns children `one` and `one two`. | M2.2 |
+| Punctuation cleanup leaves a space before the comma in `Hello  ,World!`. | M3.1 |
 
 ## M1 · Runtime reliability and offline initialization
 

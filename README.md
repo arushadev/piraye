@@ -365,52 +365,25 @@ for token in tokens:
 
 ```
 piraye/
-├── piraye/
-│   ├── __init__.py
-│   ├── constants.py
-│   └── tasks/
-│       ├── normalizer/
-│       │   ├── __init__.py
-│       │   ├── char_config.py
-│       │   ├── character_normalizer.py
-│       │   ├── mappings.py
-│       │   ├── multi_lingual_normalizer.py
-│       │   ├── multi_lingual_normalizer_builder.py
-│       │   ├── normalizer.py
-│       │   ├── normalizer_builder.py
-│       │   └── data/
-│       │       ├── alphabets/
-│       │       ├── digits/
-│       │       ├── others/
-│       │       └── puncs/
-│       └── tokenizer/
-│           ├── __init__.py
-│           ├── pipeline.py
-│           ├── token.py
-│           └── tokenizers/
-│               ├── __init__.py
+├── src/
+│   └── piraye/
+│       ├── __init__.py
+│       └── tasks/
+│           ├── normalizer/
+│           │   ├── base_normalizer.py
+│           │   ├── normalizer_builder.py
+│           │   ├── normalized_text.py
+│           │   ├── mappings.py
+│           │   ├── data/
+│           │   └── impl/
+│           └── tokenizer/
 │               ├── base_tokenizer.py
-│               ├── nltk_tokenizer.py
-│               ├── spacy_tokenizer.py
-│               ├── regex_tokenizer.py
-│               ├── paragraph_tokenizer.py
-│               └── regex_tokenizers/
-│                   ├── __init__.py
-│                   ├── base_regex_tokenizer.py
-│                   ├── url_tokenizer.py
-│                   ├── email_tokenizer.py
-│                   ├── html_tokenizer.py
-│                   └── README.md
+│               ├── pipeline.py
+│               ├── token.py
+│               └── impl/
 ├── tests/
-│   ├── test_normalizer.py
-│   ├── test_ml_normalizer.py
-│   ├── test_tokenizer.py
-│   ├── test_tokenizer_pipeline.py
-│   ├── test_html_tokenizer.py
-│   └── ...
-├── README.md
-├── LICENSE
-└── pyproject.toml
+├── pyproject.toml
+└── uv.lock
 ```
 
 ## 📄 License

@@ -1,5 +1,13 @@
 # Contributing to Piraye
 
+## Local development
+
+Run `uv sync --python 3.12 --locked --all-extras --dev --group lint` from the
+repository root to install the project in editable mode. The package source is
+in `src/piraye/` and imports use `piraye`. Run the suite with
+`uv run --locked pytest tests`. In VS Code, select the project's `.venv`
+interpreter if it is not already selected.
+
 ## Commit messages
 
 Use `type(scope): description`. The scope is optional. Separate any body and

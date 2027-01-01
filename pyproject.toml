@@ -41,12 +41,18 @@ dependencies = [
     "nltk",
 ]
 
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [tool.setuptools]
+package-dir = {"" = "src"}
 include-package-data = true
 
 [tool.setuptools.packages.find]
-exclude = ["tests"]
-namespaces = false  # to disable scanning PEP 420 namespaces (true by default)
+where = ["src"]
+include = ["piraye", "piraye.*"]
+namespaces = false
 
 [tool.setuptools.package-data]
 piraye = ["**/*.json"]
@@ -64,7 +70,7 @@ line-length = 127
 select = ["E4", "E7", "E9", "F", "PLE", "PLW0120", "PLW0602"]
 
 [tool.ruff.lint.per-file-ignores]
-"piraye/__init__.py" = ["F401"]  # Public package re-exports.
+"src/piraye/__init__.py" = ["F401"]  # Public package re-exports.
 
 [project.optional-dependencies]
 full = ["lingua-language-detector", "spacy"]

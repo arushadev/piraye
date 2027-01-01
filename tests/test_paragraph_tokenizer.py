@@ -1,50 +1,29 @@
 import pytest
-from ..piraye.tasks.tokenizer.impl.paragraph_tokenizer import ParagraphTokenizer
+
+from piraye.tasks.tokenizer.impl.paragraph_tokenizer import ParagraphTokenizer
+from piraye.tasks.tokenizer.token import Token
 
 
-@pytest.fixture
-def paragraph_tokenizer():
-    return ParagraphTokenizer()
-
-
-def test_single_paragraph(paragraph_tokenizer):
-    text = "This is a single paragraph."
-    result = paragraph_tokenizer.tokenize(text)
-    assert len(result) == 1
-    assert result[0].content == "This is a single paragraph."
-    assert result[0].position == (0, len(text))
-
-
-def test_multiple_paragraphs(paragraph_tokenizer):
-    text = "First paragraph.\nSecond paragraph.\nThird paragraph."
-    result = paragraph_tokenizer.tokenize(text)
-    print(result)
-    assert len(result) == 3
-    assert result[0].content == "First paragraph."
-    assert result[0].position == (0, 16)
-    assert result[1].content == "\nSecond paragraph."
-    assert result[1].position == (16, 34)
-    assert result[2].content == "\nThird paragraph."
-    assert result[2].position == (34, len(text))
-
-
-def test_empty_text(paragraph_tokenizer):
-    text = ""
-    result = paragraph_tokenizer.tokenize(text)
-    assert len(result) == 0
-
-
-def test_text_with_only_newlines(paragraph_tokenizer):
-    text = "\n\n\n"
-    result = paragraph_tokenizer.tokenize(text)
-    assert len(result) == 1
-
-
-def test_text_with_spaces_and_newlines(paragraph_tokenizer):
-    text = "   \nFirst paragraph.\n   \nSecond paragraph.\n   "
-    result = paragraph_tokenizer.tokenize(text)
-    assert len(result) == 3
-    assert result[0].content == "   \nFirst paragraph."
-    assert result[0].position == (0, 20)
-    assert result[1].content == "\n   \nSecond paragraph."
-    assert result[1].position == (20, 42)
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("", []),
+        ("This is a single paragraph.", [("This is a single paragraph.", (0, 27))]),
+        ("a\nb", [("a", (0, 1)), ("\nb", (1, 3))]),
+        ("a\n\nb", [("a", (0, 1)), ("\n\nb", (1, 4))]),
+        ("\n\n\n", [("\n\n\n", (0, 3))]),
+        (
+            "   \nFirst paragraph.\n   \nSecond paragraph.\n   ",
+            [
+                ("   \nFirst paragraph.", (0, 20)),
+                ("\n   \nSecond paragraph.", (20, 42)),
+                ("\n   ", (42, 46)),
+            ],
+        ),
+    ],
+    ids=["empty", "single", "newline", "repeated-newline", "only-newlines", "leading-and-trailing-space"],
+)
+def test_paragraph_delimiters(text, expected):
+    assert ParagraphTokenizer().tokenize(text) == [
+        Token(content, "Paragraph", position, []) for content, position in expected
+    ]

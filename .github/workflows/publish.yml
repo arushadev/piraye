@@ -178,8 +178,10 @@ jobs:
           fi
           uv version --frozen "$TAG"
           uv build --out-dir release/dist
-          uv run --isolated --no-project --with release/dist/*.whl tests/smoke_test.py
-          uv run --isolated --no-project --with release/dist/*.tar.gz tests/smoke_test.py
+          cd "$RUNNER_TEMP"
+          for artifact in "$GITHUB_WORKSPACE"/release/dist/*.whl "$GITHUB_WORKSPACE"/release/dist/*.tar.gz; do
+            uv run --isolated --no-project --python "3.11" --with "$artifact" "$GITHUB_WORKSPACE/tests/smoke_test.py"
+          done
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.dry_run && steps.plan.outputs.tag != '' && steps.retry.outputs.exists != 'true' }}
         with:
