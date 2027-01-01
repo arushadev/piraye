@@ -212,13 +212,13 @@ assert text and text == result.text
 
 ### M2.1 · Correct token coordinates and isolate cleaned text
 
-- [ ] Use half-open original-text offsets. For every emitted nonempty token, require `0 <= start < end <= len(text)`. Remove the extra `+ 1` from both spaCy word slicing and end positions.
-- [ ] Use cleaned text only for matching. Map spans back to the source when cleaning changes length. Test Persian digits, adjacent punctuation, repeated words and the last character.
-- [ ] In multilingual token mode, normalize `text[start:end]` directly even when a custom tokenizer supplies transformed content. M3.2 relies on these source slices.
-- [ ] Target `token.content == text[start:end]` across built-in tokenizers. Preserve existing cleaned-content defaults in Release A where callers rely on them. Offer source-preserving behavior explicitly and schedule any default switch for Release C.
-- [ ] Update `RegexTokenizer` and `NltkTokenizer` explicitly. In source-preserving mode, slice the original input with mapped offsets after matching. Test Persian digits and punctuation in regex, NLTK word and NLTK sentence output, plus the existing cleaned-content mode during migration.
-- [ ] Require every tokenizer and pipeline stage to emit tokens in nondecreasing start order. Apply the same rule recursively to each sibling list, including equal starts and partial overlaps.
-- [ ] Validate custom tokenizer output before merging, including the first and only stage of a single-stage pipeline. Under the proposed policy, raise `ValueError` identifying the stage and offending position for negative, out-of-bounds, reversed, zero-length or unsorted spans and children outside their parent. Test each failure with a stub tokenizer. Built-in regex tokenizers should skip empty matches before emitting tokens.
+- [x] Use half-open original-text offsets. For every emitted nonempty token, require `0 <= start < end <= len(text)`. Remove the extra `+ 1` from both spaCy word slicing and end positions.
+- [x] Use cleaned text only for matching. Map spans back to the source when cleaning changes length. Test Persian digits, adjacent punctuation, repeated words and the last character.
+- [x] In multilingual token mode, normalize `text[start:end]` directly even when a custom tokenizer supplies transformed content. M3.2 relies on these source slices.
+- [x] Target `token.content == text[start:end]` across built-in tokenizers. Preserve existing cleaned-content defaults in Release A where callers rely on them. Offer source-preserving behavior explicitly and schedule any default switch for Release C.
+- [x] Update `RegexTokenizer` and `NltkTokenizer` explicitly. In source-preserving mode, slice the original input with mapped offsets after matching. Test Persian digits and punctuation in regex, NLTK word and NLTK sentence output, plus the existing cleaned-content mode during migration.
+- [x] Require every tokenizer and pipeline stage to emit tokens in nondecreasing start order. Apply the same rule recursively to each sibling list, including equal starts and partial overlaps.
+- [x] Validate custom tokenizer output before merging, including the first and only stage of a single-stage pipeline. Under the proposed policy, raise `ValueError` identifying the stage and offending position for negative, out-of-bounds, reversed, zero-length or unsorted spans and children outside their parent. Test each failure with a stub tokenizer. Built-in regex tokenizers should skip empty matches before emitting tokens.
 
 Use this test helper for both built-in and custom token trees. Keep source-content equality checks separate for modes that return cleaned text.
 
@@ -260,7 +260,7 @@ Keep `TokenizerPipeline` responsible for running stages. Extract the interval al
 | Partial overlap | Preserve both source spans as siblings under any shared parent. Document and test overlapping siblings through the next merge stage |
 | Multiple enclosing siblings | Attach the child once to the shortest enclosing span. Break equal-length ties by earliest start. Resolve identical spans using the type and descendant rule above before selecting a parent. |
 
-- [ ] Before implementing `TokenMerger`, add this three-stage regression. The two five-character spans remain siblings. Their shared child belongs only to `[0, 5)` because it starts earlier. Reverse the first two stages to verify that input order does not decide ownership.
+- [x] Before implementing `TokenMerger`, add this three-stage regression. The two five-character spans remain siblings. Their shared child belongs only to `[0, 5)` because it starts earlier. Reverse the first two stages to verify that input order does not decide ownership.
 
 ```python
 from piraye.tasks.tokenizer import TokenizerPipeline
@@ -279,13 +279,13 @@ def test_shared_child_has_one_parent():
         assert not b.sub_tokens
 ```
 
-- [ ] Repeat with a fourth stage matching `[3, 5)` under a different token type. Assert that the later type wins at the same parent, existing descendants survive, and no duplicate child appears.
-- [ ] Test `one two` in both stage orders. Require exactly `[("one", (0, 3)), ("two", (4, 7))]` as children of the span `(0, 7)`.
-- [ ] Exercise the shipped email → URL → sentence → paragraph order and the reverse containment direction. Assert exact trees, child ordering, subtree preservation and no spurious self-children.
-- [ ] Cover empty streams, equal endpoints, multiple children, chained overlaps and zero-length regex matches. Define how zero-length matches are skipped. Remove unreachable branches and avoid repeated copying of growing lists.
-- [ ] Benchmark sorted non-overlapping streams separately from overlapping inputs. Verify the common case scales linearly with input and output size.
+- [x] Repeat with a fourth stage matching `[3, 5)` under a different token type. Assert that the later type wins at the same parent, existing descendants survive, and no duplicate child appears.
+- [x] Test `one two` in both stage orders. Require exactly `[("one", (0, 3)), ("two", (4, 7))]` as children of the span `(0, 7)`.
+- [x] Exercise the shipped email → URL → sentence → paragraph order and the reverse containment direction. Assert exact trees, child ordering, subtree preservation and no spurious self-children.
+- [x] Cover empty streams, equal endpoints, multiple children, chained overlaps and zero-length regex matches. Define how zero-length matches are skipped. Remove unreachable branches and avoid repeated copying of growing lists.
+- [x] Benchmark sorted non-overlapping streams separately from overlapping inputs. Verify the common case scales linearly with input and output size.
 
-#### Proposed merger interface and pipeline loop
+#### Merger interface and pipeline loop
 
 Initialize `self._merger = TokenMerger()` in the existing pipeline constructor. Keep its validation and public signature.
 
@@ -293,7 +293,6 @@ Initialize `self._merger = TokenMerger()` in the existing pipeline constructor. 
 class TokenMerger:
     def merge(
         self,
-        text: str,
         previous_tokens: list[Token],
         new_tokens: list[Token],
     ) -> list[Token]:
@@ -308,21 +307,18 @@ class TokenizerPipeline(Tokenizer):
         if not self.tokenizers or not text:
             return []
 
-        tokens = self.tokenizers[0].tokenize(text)
-
-        for tokenizer in self.tokenizers[1:]:
-            tokens = self._merger.merge(
-                text,
-                tokens,
-                tokenizer.tokenize(text),
-            )
+        tokens = []
+        for stage, tokenizer in enumerate(self.tokenizers, start=1):
+            stage_tokens = tokenizer.tokenize(text)
+            _validate_tokens(stage_tokens, len(text), stage, type(tokenizer).__name__)
+            tokens = self._merger.merge(tokens, stage_tokens)
 
         return tokens
 ```
 
 #### Regression for both containment directions
 
-The sentence-first case currently yields `["one", "one two"]`. Checking full child spans catches both the missing word and the duplicate sentence.
+Before M2, the sentence-first case yielded `["one", "one two"]`. Checking full child spans catches both the missing word and the duplicate sentence.
 
 ```python
 from piraye.tasks.tokenizer import TokenizerPipeline
@@ -355,6 +351,28 @@ Paragraph
 ```
 
 **Acceptance criteria** — Both stage orders produce the two expected children for `one two`. All interval cases and predefined pipelines pass exact tree checks. Every span stays within the source and source-preserving mode returns the exact slice.
+
+### M2 verification
+
+- Regressions reproduced the pre-fix loss of children, overlap collapse, incorrect spaCy ends, and transformed multilingual output. Python 3.12.16 passed all 142 tests after the fixes. Ruff passed.
+- Exact-span tests covered Persian digits, punctuation, repeated words, expanded and deleted characters during cleaning, and source slices in both multilingual token modes. Custom-stage tests checked the first, only, and later stages for invalid spans and nested ordering.
+- Exact trees covered all three predefined pipelines, both containment directions, tied and unequal candidate parents, and identical descendants under overlapping siblings. The shortest-container search also matched a brute-force reference in 2,000 seeded interval batches.
+- The wheel and source distribution passed their smoke tests in independent installations. Both also passed a source-preserving tokenization check and the sentence-first merger regression. The three updated examples in `tokenizing_examples.md` reproduced their documented output.
+- Release A preserves the cleaned-content default for regex and NLTK tokenizers, with `source_preserving=True` available now. M7.2 tracks the Release C default transition.
+
+The [merger benchmark](benchmarks/benchmark_pipeline.py) measured median CPU
+time over five repeats of three merges using prebuilt streams. Disjoint input
+remained at 3.56–3.88 µs per token across the measured sizes. The overlapping
+case used a separate stream with chained partial overlaps. The nested case
+placed 2,000 to 32,000 disjoint children under one parent.
+
+| Input tokens | Disjoint (ms) | Overlapping (ms) |
+|---:|---:|---:|
+| 4,000 | 14.23 | 54.28 |
+| 8,000 | 31.05 | 95.70 |
+| 16,000 | 61.73 | 207.60 |
+| 32,000 | 119.53 | 420.99 |
+| 64,000 | 239.86 | 756.86 |
 
 ## M3 · Normalization correctness and position tracking
 

@@ -50,17 +50,11 @@ class SpacyWordTokenizer(SpacyTokenizer):
         Returns:
             List of Token objects representing words
         """
-        text2 = self._clean_text(text)
-        spans = self.__tokenizer(text2)
-        tokens = [
-            Token(
-                content=text[span.idx:span.idx + len(span.text) + 1],
-                position=(span.idx, span.idx + len(span.text) + 1),
-                type="SpacyWordTokenizer",
-                sub_tokens=[]
-            )
-            for span in spans
-        ]
+        cleaned = self._clean_with_offsets(text)
+        tokens = []
+        for word in self.__tokenizer(cleaned.text):
+            start, end = cleaned.source_span(word.idx, word.idx + len(word.text))
+            tokens.append(Token(text[start:end], "SpacyWordTokenizer", (start, end), []))
         return tokens
 
 
@@ -86,15 +80,15 @@ class SpacySentenceTokenizer(SpacyTokenizer):
         Returns:
             List of Token objects representing sentences
         """
-        text2 = self._clean_text(text)
-        spans = self.__sentencizer(self._nlp(text2))
+        cleaned = self._clean_with_offsets(text)
+        spans = self.__sentencizer(self._nlp(cleaned.text))
         tokens = []
         last_index = 0
 
         for span in spans:
             if span.is_sent_end:
-                start = last_index
-                end = span.idx + len(span.text)
+                sentence_end = span.idx + len(span.text)
+                start, end = cleaned.source_span(last_index, sentence_end)
                 tokens.append(
                     Token(
                         content=text[start:end],
@@ -103,6 +97,6 @@ class SpacySentenceTokenizer(SpacyTokenizer):
                         sub_tokens=[]
                     )
                 )
-                last_index = span.idx + len(span.text)
+                last_index = sentence_end
 
         return tokens

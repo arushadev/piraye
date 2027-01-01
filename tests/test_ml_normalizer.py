@@ -129,7 +129,7 @@ def test_explicit_empty_configs_match_omitted_configs(configs, factory, install_
 
 @pytest.mark.parametrize("languages", [("fa",), ("fa", "ar")], ids=["persian", "persian-and-arabic"])
 def test_partial_overrides_keep_english_default(languages, install_detector):
-    install_detector(tokens=[("Year 12.", Language.ENGLISH)])
+    install_detector(tokens=[("Year ۱۲.", Language.ENGLISH)])
     configs = {lang: NormalizerBuilder().digit_fa().build() for lang in languages}
 
     normalizer = MultiLingualNormalizerBuilder(configs).build()
@@ -239,3 +239,19 @@ def test_mixed_mode_rejects_custom_tokenizer():
         builder.build()
     with pytest.raises(ValueError, match=f"^{message}$"):
         MultiLingualNormalizer(tokenization_level=TokenizationLevel.LINGUA_MIXED_MODE, tokenizer=tokenizer)
+
+
+@pytest.mark.parametrize("mode", ["word_level", "sentence_level"])
+def test_token_mode_normalizes_source_slice_not_transformed_token_content(mode, install_detector):
+    class TransformingTokenizer(RecordingTokenizer):
+        def tokenize(self, text):
+            self.calls.append(text)
+            return [Token("replaced", "transformed", (0, len(text)), [])]
+
+    tokenizer = TransformingTokenizer([])
+    builder = MultiLingualNormalizerBuilder().set_tokenizer(tokenizer)
+    calls = install_detector(tokens=[("۱۲", Language.ENGLISH), ("replaced", Language.ENGLISH)])
+
+    assert getattr(builder, mode)().build().normalize("۱۲") == ("12", NormalizedText(text="12"))
+    assert tokenizer.calls == ["۱۲"]
+    assert calls == [("token", "۱۲")]

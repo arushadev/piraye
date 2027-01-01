@@ -16,9 +16,11 @@ def test_spacy_sentence_and_url_without_link():
 def test_merge_sentence_and_url():
     pipeline = TokenizerPipeline([NltkSentenceTokenizer(), URLTokenizer()])
 
-    assert [(token.content, token.position) for token in pipeline("Visit https://example.com. This is a test.")] == [
-        ("Visit https://example.com.", (0, 26)),
-        ("This is a test.", (27, 42)),
+    assert pipeline("Visit https://example.com. This is a test.") == [
+        Token("Visit https://example.com.", "NltkSentenceTokenizer", (0, 26), [
+            Token("https://example.com.", "URLTokenizer", (6, 26), []),
+        ]),
+        Token("This is a test.", "NltkSentenceTokenizer", (27, 42), []),
     ]
 
 
@@ -30,19 +32,19 @@ def test_merge_sentence_and_paragraph(sentence_class, second_start):
     pipeline = TokenizerPipeline([sentence_class(), ParagraphTokenizer()])
     text = "This is a sentence.\nThis is a paragraph."
 
+    second_children = [] if second_start == 19 else [
+        Token(text[second_start:], sentence_class.__name__, (second_start, 40), []),
+    ]
     assert pipeline(text) == [
-        Token(text[:19], "Paragraph", (0, 19), [
-            Token(text[:19], sentence_class.__name__, (0, 19), []),
-        ]),
-        Token(text[19:], "Paragraph", (19, 40), [
-            Token(text[second_start:], sentence_class.__name__, (second_start, 40), []),
-        ]),
+        Token(text[:19], "Paragraph", (0, 19), []),
+        Token(text[19:], "Paragraph", (19, 40), second_children),
     ]
 
 
-@pytest.mark.xfail(reason="M2.2 fixes lost children in sentence-first pipelines", strict=True, raises=AssertionError)
-def test_sentence_first_preserves_all_words():
-    pipeline = TokenizerPipeline([NltkSentenceTokenizer(), NltkWordTokenizer()])
+@pytest.mark.parametrize("reverse", [False, True], ids=["sentence-first", "word-first"])
+def test_both_stage_orders_preserve_all_words(reverse):
+    stages = [NltkSentenceTokenizer(), NltkWordTokenizer()]
+    pipeline = TokenizerPipeline(stages[::-1] if reverse else stages)
 
     assert pipeline("one two") == [
         Token("one two", "NltkSentenceTokenizer", (0, 7), [

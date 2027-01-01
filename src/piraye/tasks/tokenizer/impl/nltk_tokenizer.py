@@ -18,10 +18,11 @@ class NltkTokenizer(Tokenizer, ABC):
     These tokenizers use NLTK's rules without loading pretrained data.
     """
 
-    def __init__(self, tokenizer: TokenizerI, clean_before_tokenize=True):
+    def __init__(self, tokenizer: TokenizerI, clean_before_tokenize=True, *, source_preserving: bool = False):
         Tokenizer.__init__(self)
         self.__tokenizer = tokenizer
         self.__clean_before_tokenize = clean_before_tokenize
+        self.__source_preserving = source_preserving
 
     def tokenize(self, text: str) -> List[Token]:
         """
@@ -33,18 +34,14 @@ class NltkTokenizer(Tokenizer, ABC):
         Returns:
             List of Token objects representing words
         """
-        if self.__clean_before_tokenize:
-            text = self._clean_text(text)
-        spans = self.__tokenizer.span_tokenize(text)
-        tokens = [
-            Token(
-                content=text[span[0]:span[1]],
-                position=(span[0], span[1]),
-                type=self.__class__.__name__,
-                sub_tokens=[]
-            )
-            for span in spans
-        ]
+        cleaned = self._clean_with_offsets(text, clean=self.__clean_before_tokenize)
+        tokens = []
+        for start, end in self.__tokenizer.span_tokenize(cleaned.text):
+            if start == end:
+                continue
+            source_start, source_end = cleaned.source_span(start, end)
+            content = text[source_start:source_end] if self.__source_preserving else cleaned.text[start:end]
+            tokens.append(Token(content, self.__class__.__name__, (source_start, source_end), []))
         return tokens
 
 
@@ -56,8 +53,8 @@ class NltkWordTokenizer(NltkTokenizer):
     using NLTK's built-in word tokenizer.
     """
 
-    def __init__(self, clean_before_tokenize=True):
-        NltkTokenizer.__init__(self, NLTKWordTokenizer(), clean_before_tokenize)
+    def __init__(self, clean_before_tokenize=True, *, source_preserving: bool = False):
+        super().__init__(NLTKWordTokenizer(), clean_before_tokenize, source_preserving=source_preserving)
 
 
 class NltkSentenceTokenizer(NltkTokenizer):
@@ -68,5 +65,5 @@ class NltkSentenceTokenizer(NltkTokenizer):
     unsupervised sentence boundary detection algorithm.
     """
 
-    def __init__(self, clean_before_tokenize=True):
-        NltkTokenizer.__init__(self, PunktSentenceTokenizer(), clean_before_tokenize)
+    def __init__(self, clean_before_tokenize=True, *, source_preserving: bool = False):
+        super().__init__(PunktSentenceTokenizer(), clean_before_tokenize, source_preserving=source_preserving)

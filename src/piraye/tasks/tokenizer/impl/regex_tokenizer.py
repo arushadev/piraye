@@ -15,16 +15,18 @@ class RegexTokenizer(Tokenizer):
     regex patterns to match specific types of content in text.
     """
 
-    def __init__(self, pattern: str):
+    def __init__(self, pattern: str, *, source_preserving: bool = False):
         """
         Initialize the RegexTokenizer with a regex pattern.
 
         Args:
             pattern: The regex pattern to use for tokenization
+            source_preserving: Return original text for each match instead of cleaned text
         """
         Tokenizer.__init__(self)
         self.pattern = pattern
         self._compiled_pattern = re.compile(pattern)
+        self._source_preserving = source_preserving
 
     def tokenize(self, text: str) -> List[Token]:
         """
@@ -36,13 +38,17 @@ class RegexTokenizer(Tokenizer):
         Returns:
             List of Token objects matching the pattern
         """
-        text2 = self._clean_text(text)
+        cleaned = self._clean_with_offsets(text)
         tokens: List[Token] = []
 
-        for match in self._compiled_pattern.finditer(text2):
+        for match in self._compiled_pattern.finditer(cleaned.text):
+            start, end = match.span()
+            if start == end:
+                continue
+            source_start, source_end = cleaned.source_span(start, end)
             token = Token(
-                content=match.group(),
-                position=(match.start(), match.end()),
+                content=text[source_start:source_end] if self._source_preserving else match.group(),
+                position=(source_start, source_end),
                 type=self.__class__.__name__,
                 sub_tokens=[]
             )

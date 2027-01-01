@@ -26,7 +26,6 @@ def test_merge_nested_tokens():
 
 
 @pytest.mark.parametrize("patterns", [("abcde", "defgh"), ("defgh", "abcde")])
-@pytest.mark.xfail(reason="M2.2 preserves partially overlapping sibling spans", strict=True, raises=AssertionError)
 def test_merge_partially_overlapping_tokens(patterns):
     pipeline = TokenizerPipeline([RegexTokenizer(pattern) for pattern in patterns])
 
@@ -50,3 +49,13 @@ def test_merge_empty_text():
     pipeline = TokenizerPipeline([RegexTokenizer("one"), RegexTokenizer("two")])
 
     assert pipeline("") == []
+
+
+def test_adjacent_spans_and_empty_later_stream():
+    pipeline = TokenizerPipeline([RegexTokenizer("a"), RegexTokenizer("b"), RegexTokenizer("missing")])
+
+    assert pipeline("ab") == [
+        Token("a", "RegexTokenizer", (0, 1), []),
+        Token("b", "RegexTokenizer", (1, 2), []),
+    ]
+    assert TokenizerPipeline([RegexTokenizer("a"), RegexTokenizer("b")])("c") == []

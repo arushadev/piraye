@@ -11,7 +11,7 @@ class HTMLTokenizer(RegexTokenizer):
     self-closing tags, and comments.
     """
 
-    def __init__(self):
+    def __init__(self, *, source_preserving: bool = False):
         """Initialize the HTMLTokenizer with an HTML tag matching pattern."""
         pattern = r'<(?:!--.*?--|[^>]+)>'
-        RegexTokenizer.__init__(self, pattern)
+        super().__init__(pattern, source_preserving=source_preserving)

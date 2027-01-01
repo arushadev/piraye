@@ -293,13 +293,11 @@ All tokenizers inherit from the `Tokenizer` abstract base class and produce `Tok
 |--------------|-------------------|----------------------------------------------------------|
 | `content`    | `str`             | The text content of the token.                           |
 | `type`       | `str`             | The type or name of the tokenizer that created it.       |
-| `position`   | `tuple[int, int]` | Start and end indices of the token in the original text. |
+| `position`   | `tuple[int, int]` | Half-open indices `[start, end)` in the original text.   |
 | `sub_tokens` | `List[Token]`     | A list of child tokens (for hierarchical tokenization).  |
 
-### Base Methods
-
-- **`tokenize(text: str) -> List[Token]`** – Main tokenization method
-- **`merge(text: str, previous_tokens: List[Token]) -> List[Token]`** – Merge tokens hierarchically
+Call `tokenize(text)` to get tokens in nondecreasing start order. Child lists
+follow the same order, and every child span fits within its parent.
 
 ---
 
@@ -324,6 +322,14 @@ Both NLTK tokenizers work offline without downloading NLTK data.
 - **`EmailTokenizer`** – Extract email addresses from text
 - **`HTMLTokenizer`** – Extract HTML tags from text
 
+Regex and NLTK tokenizers return cleaned content by default. Pass
+`source_preserving=True` to return `text[start:end]` while still matching on
+cleaned text. The offsets refer to the original text in both modes. For example,
+`NltkWordTokenizer(source_preserving=True)("سال ۱۴۰۳")` returns `۱۴۰۳` at
+`(4, 8)`, where the default returns `1403` at the same position. NLTK also
+accepts `clean_before_tokenize=False` when matching should use the original text.
+Regex tokenizers skip zero-length matches.
+
 ### Structural Tokenizers
 
 - **`ParagraphTokenizer`** – Split text into paragraphs
@@ -339,9 +345,13 @@ text preprocessing.
 
 ### How It Works
 
-The pipeline starts with the first tokenizer, which processes the raw text. Each subsequent tokenizer is applied
-sequentially, refining or extending the previous tokens. The final result is a merged list of Token objects representing
-a fully tokenized text.
+Every stage tokenizes the original text. A shorter span attaches to the
+shortest enclosing sibling from the other stage. Ties go to the earlier
+start. Identical spans take the later stage's type and retain their distinct
+children. Partially overlapping spans keep their original extents as siblings.
+A later stage can wrap both siblings in a shared parent and subsequent stages
+can attach children to either sibling. Invalid spans raise a `ValueError` that
+identifies the stage and coordinates.
 
 ### Example Usage
 

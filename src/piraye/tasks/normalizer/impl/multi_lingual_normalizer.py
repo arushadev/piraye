@@ -170,8 +170,9 @@ class MultiLingualNormalizer(Normalizer):
                 result += main_normalizer.normalize(text[i:start])[0]
 
             # Normalize token
-            language = self.__detector.detect_language_of(span.content)
-            normalized = self.__normalize_sub_text(span.content, language)
+            source = text[start:end]
+            language = self.__detector.detect_language_of(source)
+            normalized = self.__normalize_sub_text(source, language)
             result += normalized[0]
             i = end
 

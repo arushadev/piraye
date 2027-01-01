@@ -52,10 +52,12 @@ def test_chain_paragraph_and_url_tokenizer():
     pipeline = TokenizerPipeline([ParagraphTokenizer(), URLTokenizer()])
     text = "Paragraph 1.\nhttps://example.com\nParagraph 2."
 
-    assert [(token.content, token.position) for token in pipeline(text)] == [
-        ("Paragraph 1.", (0, 12)),
-        ("\nhttps://example.com", (12, 32)),
-        ("\nParagraph 2.", (32, 45)),
+    assert pipeline(text) == [
+        Token("Paragraph 1.", "Paragraph", (0, 12), []),
+        Token("\nhttps://example.com", "Paragraph", (12, 32), [
+            Token("https://example.com", "URLTokenizer", (13, 32), []),
+        ]),
+        Token("\nParagraph 2.", "Paragraph", (32, 45), []),
     ]
 
 
@@ -93,9 +95,18 @@ def test_predefined_sentence_tokenizer_pipeline(sentence_tokens):
 def test_predefined_word_tokenizer_pipeline():
     tokens = word_tokenizer_pipeline("Email a@b.com. Visit https://b.com!")
 
-    assert [(token.content, token.type, token.position) for token in tokens] == [
-        ("Email", "NltkWordTokenizer", (0, 5)),
-        ("a@b.com.", "EmailTokenizer", (6, 14)),
-        ("Visit", "NltkWordTokenizer", (15, 20)),
-        ("https://b.com!", "URLTokenizer", (21, 35)),
+    assert tokens == [
+        Token("Email", "NltkWordTokenizer", (0, 5), []),
+        Token("a@b.com", "EmailTokenizer", (6, 13), [
+            Token("a", "NltkWordTokenizer", (6, 7), []),
+            Token("@", "NltkWordTokenizer", (7, 8), []),
+        ]),
+        Token("b.com.", "NltkWordTokenizer", (8, 14), []),
+        Token("Visit", "NltkWordTokenizer", (15, 20), []),
+        Token("https://b.com!", "URLTokenizer", (21, 35), [
+            Token("https", "NltkWordTokenizer", (21, 26), []),
+            Token(":", "NltkWordTokenizer", (26, 27), []),
+            Token("//b.com", "NltkWordTokenizer", (27, 34), []),
+            Token("!", "NltkWordTokenizer", (34, 35), []),
+        ]),
     ]

@@ -1,9 +1,13 @@
 import pytest
 
 from piraye import NltkSentenceTokenizer, NltkWordTokenizer, URLTokenizer
+from piraye.tasks.normalizer.char_config import CharConfig
+from piraye.tasks.tokenizer.impl.regex_tokenizer import RegexTokenizer
 from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacySentenceTokenizer, SpacyWordTokenizer
 from piraye.tasks.tokenizer.pipeline import TokenizerPipeline
 from piraye.tasks.tokenizer.token import Token
+
+from .token_assertions import assert_token_tree
 
 
 @pytest.mark.parametrize(
@@ -57,7 +61,6 @@ def test_sentence_tokenizers(tokenizer_class, second_start):
     ],
     ids=["persian-digits", "url-and-punctuation"],
 )
-@pytest.mark.xfail(reason="M2.1 fixes spaCy word end offsets", strict=True, raises=AssertionError)
 def test_spacy_word_tokenizer(text, expected):
     assert SpacyWordTokenizer().tokenize(text) == [
         Token(content, "SpacyWordTokenizer", position, []) for content, position in expected
@@ -75,4 +78,85 @@ def test_link():
         ("تست", "NltkWordTokenizer", (12, 15)),
         ("است", "NltkWordTokenizer", (16, 19)),
         ("https://www.google.com", "URLTokenizer", (20, 42)),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("factory", "positions"),
+    [
+        (lambda **options: RegexTokenizer(r"1403|[,!]", **options), [(4, 8), (8, 9), (14, 18), (18, 19)]),
+        (NltkWordTokenizer, [(0, 3), (4, 8), (8, 9), (10, 13), (14, 18), (18, 19)]),
+        (NltkSentenceTokenizer, [(0, 19)]),
+    ],
+    ids=["regex", "nltk-word", "nltk-sentence"],
+)
+def test_cleaned_and_source_preserving_tokens_have_same_source_offsets(factory, positions):
+    text = "سال ۱۴۰۳، سال ۱۴۰۳!"
+    cleaned = "سال 1403, سال 1403!"
+    source_tokens = factory(source_preserving=True).tokenize(text)
+    cleaned_tokens = factory().tokenize(text)
+
+    for tokens, content in [(source_tokens, text), (cleaned_tokens, cleaned)]:
+        assert_token_tree(tokens, 0, len(text))
+        assert [(token.content, token.position) for token in tokens] == [
+            (content[start:end], (start, end)) for start, end in positions
+        ]
+
+
+@pytest.mark.parametrize(
+    ("factory", "expected"),
+    [
+        (lambda: RegexTokenizer(r"-|YZ", source_preserving=True), [("§", (1, 2)), ("§", (1, 2)), ("Y~Z", (2, 5))]),
+        (lambda: NltkWordTokenizer(source_preserving=True), [("X", (0, 1)), ("§", (1, 2)), ("Y~Z", (2, 5))]),
+        (lambda: NltkSentenceTokenizer(source_preserving=True), [("X§Y~Z", (0, 5))]),
+        (SpacyWordTokenizer, [("X", (0, 1)), ("§", (1, 2)), ("Y~Z", (2, 5))]),
+        (SpacySentenceTokenizer, [("X§Y~Z", (0, 5))]),
+    ],
+    ids=["regex", "nltk-word", "nltk-sentence", "spacy-word", "spacy-sentence"],
+)
+def test_length_changing_cleaning_maps_expansion_and_deletion(factory, expected):
+    tokenizer = factory()
+    text = "X§Y~Z"
+    tokenizer._en_mapping.update({"§": CharConfig("--"), "~": CharConfig("")})
+    tokens = tokenizer.tokenize(text)
+
+    assert_token_tree(tokens, 0, len(text))
+    assert [(token.content, token.position) for token in tokens] == expected
+
+
+def test_spacy_word_positions_end_at_adjacent_punctuation_and_last_character():
+    assert SpacyWordTokenizer()("toolkit.") == [
+        Token("toolkit", "SpacyWordTokenizer", (0, 7), []),
+        Token(".", "SpacyWordTokenizer", (7, 8), []),
+    ]
+
+
+def test_regex_skips_zero_length_matches_and_retains_nonempty_matches():
+    tokenizer = RegexTokenizer(r"(?=.)|\w+")
+
+    assert tokenizer("x y") == [
+        Token("x", "RegexTokenizer", (0, 1), []),
+        Token("y", "RegexTokenizer", (2, 3), []),
+    ]
+
+
+def test_cleaned_content_can_have_a_different_length_than_its_source_span():
+    tokenizer = RegexTokenizer("--")
+    tokenizer._en_mapping["§"] = CharConfig("--")
+
+    assert tokenizer("§") == [Token("--", "RegexTokenizer", (0, 1), [])]
+
+
+def test_regex_subclass_can_preserve_source_content():
+    text = "https://example.com/۱۴۰۳"
+
+    assert URLTokenizer(source_preserving=True)(text) == [
+        Token(text, "URLTokenizer", (0, len(text)), []),
+    ]
+    assert URLTokenizer()(text)[0].content == "https://example.com/1403"
+
+
+def test_nltk_can_skip_cleaning_entirely():
+    assert NltkWordTokenizer(False)("۱۴۰۳") == [
+        Token("۱۴۰۳", "NltkWordTokenizer", (0, 4), []),
     ]

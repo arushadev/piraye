@@ -14,13 +14,13 @@ text = "This is a sentence.\nThis is a paragraph."
 tokens = pipeline(text)
 print([token for token in tokens])
 
-# [Token(content='This is a sentence.', type='Paragraph', position=(0, 19), sub_tokens=[Token(content='This is a sentence.', type='NltkSentenceTokenizer', position=(0, 19), sub_tokens=[])]), 
+# [Token(content='This is a sentence.', type='Paragraph', position=(0, 19), sub_tokens=[]),
 #  Token(content='\nThis is a paragraph.', type='Paragraph', position=(19, 40), sub_tokens=[Token(content='This is a paragraph.', type='NltkSentenceTokenizer', position=(20, 40), sub_tokens=[])])]
 ```
 ## ⚙️ Spacy Sentence Tokenizer Example
 
 ```python
-from piraye.tasks.tokenizer import SpacySentenceTokenizer
+from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacySentenceTokenizer
 
 text = "Piraye is powerful. It supports Persian and English."
 tokenizer = SpacySentenceTokenizer()
@@ -34,7 +34,7 @@ for token in tokens:
 ## ⚙️ Spacy Word Tokenizer Example
 
 ```python
-from piraye.tasks.tokenizer import SpacyWordTokenizer
+from piraye.tasks.tokenizer.impl.spacy_tokenizer import SpacyWordTokenizer
 
 text = "Piraye is a multilingual NLP toolkit."
 tokenizer = SpacyWordTokenizer()
@@ -42,12 +42,13 @@ tokens = tokenizer.tokenize(text)
 for token in tokens:
     print(token)
 
-# Token(type=SpacyWordTokenizer, content='is ', position=(7, 10), sub_tokens=0)
-# Token(type=SpacyWordTokenizer, content='a ', position=(10, 12), sub_tokens=0)
-# Token(type=SpacyWordTokenizer, content='multilingual ', position=(12, 25), sub_tokens=0)
-# Token(type=SpacyWordTokenizer, content='NLP ', position=(25, 29), sub_tokens=0)
-# Token(type=SpacyWordTokenizer, content='toolkit.', position=(29, 37), sub_tokens=0)
-# Token(type=SpacyWordTokenizer, content='.', position=(36, 38), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='Piraye', position=(0, 6), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='is', position=(7, 9), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='a', position=(10, 11), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='multilingual', position=(12, 24), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='NLP', position=(25, 28), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='toolkit', position=(29, 36), sub_tokens=0)
+# Token(type=SpacyWordTokenizer, content='.', position=(36, 37), sub_tokens=0)
 ```
 
 ## ⚙️ Email Tokenizer Example

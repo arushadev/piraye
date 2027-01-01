@@ -1,6 +1,7 @@
 """Pipeline module for chaining multiple impl."""
 from typing import List
 from .base_tokenizer import Tokenizer
+from .impl.token_merger import TokenMerger
 from .token import Token
 
 
@@ -34,6 +35,7 @@ class TokenizerPipeline(Tokenizer):
         if tokenizers is None:
             raise ValueError("Tokenizers list cannot be None")
         self.tokenizers = tokenizers
+        self._merger = TokenMerger()
 
     def tokenize(self, text: str) -> List[Token]:
         """
@@ -45,139 +47,47 @@ class TokenizerPipeline(Tokenizer):
         Returns:
             List of Token objects representing the tokenized and merged text
         """
-        if not self.tokenizers:
+        if not self.tokenizers or not text:
             return []
 
-        if not text:
-            return []
-
-        # Start with the first tokenizer's output
-        tokens = self.tokenizers[0].tokenize(text)
-
-        # Sequentially apply and merge each tokenizer
-        for tokenizer in self.tokenizers[1:]:
-            tokens = TokenizerPipeline.__merge(text, tokens, tokenizer.tokenize(text))
-
+        tokens = []
+        for stage, tokenizer in enumerate(self.tokenizers, start=1):
+            stage_tokens = tokenizer.tokenize(text)
+            _validate_tokens(stage_tokens, len(text), stage, type(tokenizer).__name__)
+            tokens = self._merger.merge(tokens, stage_tokens)
         return tokens
 
-    @staticmethod
-    # pylint: disable=too-many-branches,too-many-statements
-    def __merge(text: str, previous_tokens: List[Token],
-                new_tokens: List[Token]) -> List[Token]:
-        """
-        Merge new tokens with previously generated tokens.
 
-        This method enables hierarchical tokenization by intelligently combining
-        tokens from different impl, handling overlapping and nested tokens.
+def _validate_tokens(tokens: list[Token], length: int, stage: int, name: str) -> None:
+    context = f"Tokenizer pipeline stage {stage} ({name})"
+    pending = [(iter(tokens), 0, length, 0, id(tokens))]
+    active = {id(tokens)}
+    while pending:
+        siblings, lower, upper, previous_start, sibling_id = pending[-1]
+        try:
+            token = next(siblings)
+        except StopIteration:
+            pending.pop()
+            active.remove(sibling_id)
+            continue
 
-        Args:
-            text: The original input text
-            previous_tokens: List of previously generated Token objects
-            new_tokens: List of newly generated Token objects
+        if not isinstance(token, Token):
+            raise ValueError(f"{context}: expected a Token, got {token!r}")
+        position = token.position
+        if not isinstance(position, tuple) or len(position) != 2 or not all(isinstance(index, int) for index in position):
+            raise ValueError(f"{context}: position {position!r} must be a pair of integers")
+        start, end = position
+        if start >= end:
+            raise ValueError(f"{context}: position {position!r} must be nonempty and forward")
+        if start < lower or end > upper:
+            raise ValueError(f"{context}: position {position!r} is outside bounds ({lower}, {upper})")
+        if start < previous_start:
+            raise ValueError(f"{context}: position {position!r} violates nondecreasing start order")
 
-        Returns:
-            A list of merged Token objects
-        """
-        merged_tokens = []
-
-        i, j = 0, 0
-        current_token = None
-
-        while i < len(previous_tokens) or j < len(new_tokens):
-            default_pos = (len(text) + 1, len(text) + 1)
-            prev = (previous_tokens[i] if i < len(previous_tokens)
-                    else Token("", "", default_pos, []))
-            new = (new_tokens[j] if j < len(new_tokens)
-                   else Token("", "", default_pos, []))
-
-            p_start, p_end = prev.position
-            n_start, n_end = new.position
-
-            if p_end <= n_start:
-                if current_token:
-                    current_token = TokenizerPipeline.__extend_token(
-                        current_token, prev, text, prev)
-                    merged_tokens.append(current_token)
-                    current_token = None
-                else:
-                    merged_tokens.append(prev)
-                i += 1
-
-            elif n_end <= p_start:
-                if current_token:
-                    current_token = TokenizerPipeline.__extend_token(current_token, new, text)
-                    merged_tokens.append(current_token)
-                    current_token = None
-                else:
-                    merged_tokens.append(new)
-                j += 1
-
-            elif n_start <= p_start and p_end <= n_end:
-                if current_token:
-                    current_token = TokenizerPipeline.__extend_token(
-                        current_token, prev, text, prev)
-                else:
-                    current_token = Token(new.content, new.type, new.position,
-                                          new.sub_tokens + [prev])
-                i += 1
-
-            elif p_start <= n_start and n_end <= p_end:
-                if current_token:
-                    current_token = TokenizerPipeline.__extend_token(
-                        current_token, new, text)
-                else:
-                    current_token = Token(prev.content, prev.type, prev.position,
-                                          prev.sub_tokens + [new])
-                j += 1
-
-            elif p_start < n_start < p_end < n_end:
-                if current_token:
-                    current_token = TokenizerPipeline.__extend_token(
-                        current_token, prev, text, prev)
-                else:
-                    current_token = prev
-                i += 1
-
-            elif n_start < p_start < n_end < p_end:
-                if current_token:
-                    current_token = TokenizerPipeline.__extend_token(
-                        current_token, new, text)
-                else:
-                    current_token = new
-                j += 1
-
-            elif p_end == n_end:
-                merged = Token(
-                    content=text[min(p_start, n_start):p_end],
-                    type=new.type,
-                    position=(min(p_start, n_start), p_end),
-                    sub_tokens=prev.sub_tokens + new.sub_tokens + [prev]
-                )
-                merged_tokens.append(merged)
-                i += 1
-                j += 1
-                current_token = None
-
-        return merged_tokens
-
-    @staticmethod
-    def __extend_token(current: Token, new: Token, text: str, child: Token | None = None) -> Token:
-        """
-        Extend a token by merging it with a new token.
-
-        Args:
-            current: The current token to extend
-            new: The new token to merge with
-            text: The original text
-            child: Optional child token to add to sub_tokens
-
-        Returns:
-            A new extended Token object
-        """
-        return Token(
-            content=text[current.position[0]:new.position[1]],
-            type=current.type,
-            position=(current.position[0], new.position[1]),
-            sub_tokens=(current.sub_tokens + [child] if child
-                        else current.sub_tokens)
-        )
+        pending[-1] = (siblings, lower, upper, start, sibling_id)
+        if token.sub_tokens:
+            child_id = id(token.sub_tokens)
+            if child_id in active:
+                raise ValueError(f"{context}: position {position!r} contains cyclic child tokens")
+            active.add(child_id)
+            pending.append((iter(token.sub_tokens), start, end, start, child_id))

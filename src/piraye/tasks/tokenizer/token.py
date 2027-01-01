@@ -11,7 +11,7 @@ class Token:
     Attributes:
         content: The text content of the token
         type: The type or name of the tokenizer that created this token
-        position: Start and end indices (start, end) of the token in the original text
+        position: Half-open indices (start, end) of the token in the original text
         sub_tokens: List of child tokens if this token is composed of smaller tokens
 
     Example:
