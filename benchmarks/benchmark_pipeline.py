@@ -1,8 +1,11 @@
 """Measure token merging with prebuilt streams and no tokenizer setup."""
 
+import argparse
 from statistics import median
 from time import process_time
 from timeit import Timer
+
+from benchmark_support import report
 
 from piraye.tasks.tokenizer.impl.token_merger import TokenMerger
 from piraye.tasks.tokenizer.token import Token
@@ -30,8 +33,13 @@ def overlapping_streams(size: int) -> tuple[list[Token], list[Token]]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="emit JSON Lines")
+    args = parser.parse_args()
+
     merger = TokenMerger()
-    print(f"{'case':<13} {'input tokens':>12} {'CPU ms':>11} {'us/token':>10}")
+    if not args.json:
+        print(f"{'case':<13} {'input tokens':>12} {'CPU ms':>11} {'us/token':>10}")
     for name, make_streams in (
         ("disjoint", disjoint_streams),
         ("nested", nested_streams),
@@ -48,7 +56,14 @@ def main() -> None:
 
             timer = Timer(lambda: merger.merge(previous, new), timer=process_time)
             elapsed = median(timer.repeat(repeat=5, number=3)) / 3
-            print(f"{name:<13} {count:>12,d} {elapsed * 1000:>11.2f} {elapsed * 1_000_000 / count:>10.2f}")
+            tokens = f"{count:,}"
+            cpu_ms = f"{elapsed * 1000:.2f}"
+            per_token = f"{elapsed * 1_000_000 / count:.2f}"
+            report(
+                {"Case": name, "Input tokens": tokens, "CPU ms": cpu_ms, "µs/token": per_token},
+                f"{name:<13} {tokens:>12} {cpu_ms:>11} {per_token:>10}",
+                json_output=args.json,
+            )
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 """Shared inputs and measurements for the repository benchmarks."""
 
+import json
+
 from pathlib import Path
 import resource
 from statistics import median
@@ -8,6 +10,10 @@ from time import perf_counter
 
 
 SIZES = ("short", "10kb", "1mb")
+
+
+def report(row: dict[str, str], message: str, *, json_output: bool) -> None:
+    print(json.dumps(row) if json_output else message)
 
 
 def corpus(size: str, *, whitespace_heavy: bool = False) -> str:

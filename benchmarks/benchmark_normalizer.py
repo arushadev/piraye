@@ -3,7 +3,7 @@
 import argparse
 from hashlib import sha256
 
-from benchmark_support import SIZES, corpus, measure, peak_rss_mib
+from benchmark_support import SIZES, corpus, measure, peak_rss_mib, report
 
 from piraye import NormalizerBuilder
 
@@ -15,6 +15,7 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--plain", action="store_true", help="Use only length-preserving alphabet and digit rules")
     parser.add_argument("--whitespace-heavy", action="store_true", help="Include long whitespace runs in the passage")
+    parser.add_argument("--json", action="store_true", help="emit JSON Lines")
     args = parser.parse_args()
 
     builder = NormalizerBuilder().alphabet_en().digit_en()
@@ -38,11 +39,27 @@ def main() -> None:
     first, warm, result = measure(lambda: normalizer.normalize(text), args.repeats)
     peak = peak_rss_mib()
     fingerprint = sha256(repr(result).encode()).hexdigest()[:12]
-    print(
-        f"{args.mode}/{args.size}{'/plain' if args.plain else ''}{'/whitespace' if args.whitespace_heavy else ''} "
-        f"({len(text.encode()):,} bytes): first {first * 1000:.2f} ms, "
-        f"warm {warm * 1000:.2f} ms, {len(text) / warm:,.0f} chars/s, {1 / warm:,.2f} docs/s, "
-        f"{peak:.1f} MiB peak RSS, result {fingerprint}"
+    case = f"{args.mode}/{args.size}{'/plain' if args.plain else ''}{'/whitespace' if args.whitespace_heavy else ''}"
+    size = f"{len(text.encode()):,}"
+    first_ms = f"{first * 1000:.2f}"
+    warm_ms = f"{warm * 1000:.2f}"
+    chars_per_second = f"{len(text) / warm:,.0f}"
+    docs_per_second = f"{1 / warm:,.2f}"
+    rss = f"{peak:.1f}"
+    report(
+        {
+            "Case": case,
+            "Input bytes": size,
+            "First ms": first_ms,
+            "Warm ms": warm_ms,
+            "Chars/s": chars_per_second,
+            "Docs/s": docs_per_second,
+            "Peak RSS MiB": rss,
+            "Fingerprint": fingerprint,
+        },
+        f"{case} ({size} bytes): first {first_ms} ms, warm {warm_ms} ms, {chars_per_second} chars/s, "
+        f"{docs_per_second} docs/s, {rss} MiB peak RSS, result {fingerprint}",
+        json_output=args.json,
     )
 
 

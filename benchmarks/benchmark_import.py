@@ -1,5 +1,6 @@
 """Measure package import in fresh Python interpreters."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -7,8 +8,14 @@ import subprocess
 import sys
 from statistics import median
 
+from benchmark_support import report
+
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="emit JSON Lines")
+    args = parser.parse_args()
+
     probe = """
 from benchmark_support import peak_rss_mib
 from time import perf_counter
@@ -31,7 +38,13 @@ print(json.dumps([perf_counter() - start, peak_rss_mib(), len(reads)]))
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(Path(__file__).parent), env.get("PYTHONPATH"))))
     samples = [json.loads(subprocess.check_output([sys.executable, "-c", probe], text=True, env=env)) for _ in range(5)]
     elapsed, peak, reads = map(median, zip(*samples))
-    print(f"cold import: {elapsed * 1000:.2f} ms, {peak:.1f} MiB peak RSS, {reads} mapping reads")
+    cold = f"{elapsed * 1000:.2f}"
+    rss = f"{peak:.1f}"
+    report(
+        {"Cold ms": cold, "Peak RSS MiB": rss, "Mapping reads": str(reads)},
+        f"cold import: {cold} ms, {rss} MiB peak RSS, {reads} mapping reads",
+        json_output=args.json,
+    )
 
 
 if __name__ == "__main__":

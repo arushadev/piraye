@@ -4,6 +4,33 @@ Run from the repository root with an editable installation and the `full`
 extra. Each invocation starts a fresh Python process. Use the same interpreter,
 input files, and machine when comparing revisions.
 
+## Run the full suite
+
+```sh
+uv run --locked --all-extras python benchmarks/run_all.py
+```
+
+The runner measures cold import, all mapping and construction cases, every
+normalizer and tokenizer mode, text cleaning, and pipeline merging. It uses
+the short, 10 KiB, and 1 MiB inputs and stops on the first failure. When
+all cases finish, it prints six Markdown tables to standard output. Progress
+goes to standard error, so redirecting standard output saves just the report.
+
+```sh
+uv run --locked --all-extras python benchmarks/run_all.py > benchmark-results.md
+```
+
+For a shorter run, limit the input sizes.
+
+```sh
+uv run --locked --all-extras python benchmarks/run_all.py --sizes short 10kb
+```
+
+`--sizes` applies to normalization, tokenization, and cleaning. Import,
+mapping, and pipeline merging still run their full sets of cases.
+
+## Run individual benchmarks
+
 ```sh
 uv run --locked --all-extras python benchmarks/benchmark_import.py
 uv run --locked --all-extras python benchmarks/benchmark_mapping.py multilingual
@@ -13,6 +40,8 @@ uv run --locked --all-extras python benchmarks/benchmark_tokenizer.py word 1mb
 uv run --locked --all-extras python benchmarks/benchmark_tokenizer.py regex 1mb --clean-only
 uv run --locked --all-extras python benchmarks/benchmark_pipeline.py
 ```
+
+Each individual benchmark also accepts `--json` for JSON Lines output.
 
 The normalizer accepts `character`, `word`, `sentence`, and `lingua` modes.
 The tokenizer accepts `regex`, `word`, and `sentence`. Both use the same

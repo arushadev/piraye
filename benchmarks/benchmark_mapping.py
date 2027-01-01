@@ -6,7 +6,7 @@ import os
 import sys
 from time import perf_counter
 
-from benchmark_support import measure, peak_rss_mib
+from benchmark_support import measure, peak_rss_mib, report
 
 from piraye import NormalizerBuilder
 from piraye.tasks.normalizer.mappings import MappingDict
@@ -15,6 +15,7 @@ from piraye.tasks.normalizer.mappings import MappingDict
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=("empty", "mapping", "character", "multilingual", "detector"))
+    parser.add_argument("--json", action="store_true", help="emit JSON Lines")
     args = parser.parse_args()
     reads = []
 
@@ -46,19 +47,34 @@ def main() -> None:
     first = perf_counter() - start
     first_reads = len(reads)
     _, warm, _ = measure(operation, repeats=9)
-    print(
-        f"{args.case}: first {first * 1000:.3f} ms/{first_reads} reads, "
-        f"warm {warm * 1000:.3f} ms/{(len(reads) - first_reads) / 10:g} reads, "
-        f"{peak_rss_mib():.1f} MiB peak RSS"
+    first_ms = f"{first * 1000:.3f}"
+    warm_ms = f"{warm * 1000:.3f}"
+    warm_reads = f"{(len(reads) - first_reads) / 10:g}"
+    rss = f"{peak_rss_mib():.1f}"
+    report(
+        {
+            "Case": args.case,
+            "First ms": first_ms,
+            "Warm ms": warm_ms,
+            "First reads": str(first_reads),
+            "Warm reads": warm_reads,
+            "Peak RSS MiB": rss,
+        },
+        f"{args.case}: first {first_ms} ms/{first_reads} reads, warm {warm_ms} ms/{warm_reads} reads, {rss} MiB peak RSS",
+        json_output=args.json,
     )
     if args.case == "detector":
         first_detect, warm_detect, _ = measure(
             lambda: result.detect_language_of("Hello, سلام! مرحبا."),
             repeats=9,
         )
-        print(
-            f"detection: first {first_detect * 1000:.3f} ms, warm {warm_detect * 1000:.3f} ms, "
-            f"{peak_rss_mib():.1f} MiB peak RSS"
+        first_ms = f"{first_detect * 1000:.3f}"
+        warm_ms = f"{warm_detect * 1000:.3f}"
+        rss = f"{peak_rss_mib():.1f}"
+        report(
+            {"Case": "detection", "First ms": first_ms, "Warm ms": warm_ms, "Peak RSS MiB": rss},
+            f"detection: first {first_ms} ms, warm {warm_ms} ms, {rss} MiB peak RSS",
+            json_output=args.json,
         )
 
 
