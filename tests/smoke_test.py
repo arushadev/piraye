@@ -4,12 +4,8 @@ This script performs a minimal import and normalization operation and
 prints the normalized text and punctuation positions. It exits with
 code 0 on success and non-zero on failure so CI can detect problems.
 """
-# Skip this smoke test during pytest collection; the file is intended
-# to be runnable as a standalone smoke script but can break CI collection.
-import pytest
 import sys
 
-@pytest.mark.skip(reason="This test is temporarily disabled for smoke runs.")
 def run_smoke_test():
     from piraye import NormalizerBuilder
     try:

@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Python ${{ matrix.python }}
@@ -30,5 +34,5 @@ jobs:
         run: uv build
       - name: Smoke-test wheel and source distribution
         run: |
-          uv run --isolated --no-project --with pytest --with dist/*.whl tests/smoke_test.py
-          uv run --isolated --no-project --with pytest --with dist/*.tar.gz tests/smoke_test.py
+          uv run --isolated --no-project --with dist/*.whl tests/smoke_test.py
+          uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py

@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   commits:
     name: Commit conventions
@@ -36,7 +40,8 @@ jobs:
           GIT_CLIFF__GIT__FAIL_ON_UNMATCHED_COMMIT: "true"
         run: |
           range=()
-          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]] &&
+            git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
             range=("$BASE..$HEAD_SHA")
           elif git rev-parse --verify --quiet "$HEAD_SHA^" >/dev/null; then
             range=("$HEAD_SHA^..$HEAD_SHA")
