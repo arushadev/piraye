@@ -194,14 +194,23 @@ jobs:
     needs: prepare
     if: ${{ !inputs.dry_run && needs.prepare.outputs.tag != '' }}
     runs-on: ubuntu-latest
+    environment: release
     permissions:
-      contents: write
+      contents: read
       actions: read
     steps:
+      - name: Create release app token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID || vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
       - uses: actions/download-artifact@v4
         with:
           name: verified-release
@@ -261,7 +270,7 @@ jobs:
           git push --atomic origin "${refs[@]}"
       - name: Create GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
@@ -278,7 +287,7 @@ jobs:
     name: Publish to PyPI
     needs: github-release
     runs-on: ubuntu-latest
-    environment: pypi
+    environment: release
     permissions:
       id-token: write
       actions: read
